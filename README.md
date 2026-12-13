@@ -8,7 +8,7 @@ A role-based placement system with a React/Vite frontend and a Spring Boot REST 
 - **College:** manages departments, approves companies, reviews students, and views college placement analytics.
 - **Company/recruiter:** maintains its profile, requests college access, publishes jobs, reviews applicants, updates application status, and schedules interviews.
 - **Student:** maintains a profile and skills, uploads a PDF resume, browses eligible jobs, checks skill gaps, applies, and follows applications/interviews.
-- **Authentication:** role-specific registration/login, password changes, JWT sessions, refresh-token rotation, and logout.
+- **Authentication:** role-specific registration/login, JWT sessions, refresh-token rotation, and logout. The API also supports password changes; the current role-specific dashboards do not expose a password-change form.
 
 The public home page does not display an Admin link. The administrator sign-in page remains available directly at `/auth/login/admin`.
 
@@ -68,8 +68,19 @@ Requirements: Java 21, PostgreSQL, Maven (or the included Maven wrapper), and No
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    ```
 
-4. Fill in the local values in `StudentPlacementPortalBackend/.env`. Configure `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and a Base64-encoded random `JWT_SECRET` that decodes to at least 32 bytes. Set `FRONTEND_ORIGIN=http://localhost:5173` for local development.
-5. To create the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before starting the API. The bootstrap process creates an admin only if that email is not already registered. Use a unique password of at least 12 characters with uppercase, lowercase, a number, and a symbol. Do not commit `.env` or share its contents.
+4. Fill in the local values in `StudentPlacementPortalBackend/.env`. Configure `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and a Base64-encoded random `JWT_SECRET` that decodes to at least 32 bytes. Set `FRONTEND_ORIGIN=http://localhost:5173` for local development. JPA creates/updates the backend-managed `refresh_tokens` table; the initialization script below defines the portal's main tables and PostgreSQL enum types.
+
+   Generate a suitable JWT key in PowerShell, then copy its output into `JWT_SECRET` in `.env`:
+
+   ```powershell
+   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+   $key = New-Object byte[] 32
+   $rng.GetBytes($key)
+   [Convert]::ToBase64String($key)
+   $rng.Dispose()
+   ```
+
+5. To create the first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before starting the API; optionally set `BOOTSTRAP_ADMIN_NAME` (defaults to `Platform Administrator`). The bootstrap process creates an admin only if that email is not already registered. Use a unique password of at least 12 characters with uppercase, lowercase, a number, and a symbol. Do not commit `.env` or share its contents.
 6. Start the API from the backend directory:
 
    ```powershell
@@ -115,7 +126,9 @@ Admin registration is disabled. The admin login page is intentionally not linked
 9. Sign in as the company to view the applicant, download the submitted resume, update application status, and schedule/update an interview.
 10. Sign in as the student again to see the updated application status and interview details.
 
-Applications are limited to open, non-expired jobs visible to that student's college; the student's CGPA must meet the job minimum. Uploading the resume before applying ensures its URL is saved with the application.
+College self-registration creates a `Pending` college account; an admin must approve it before its management features are enabled. A company can request access only to an approved college, and that college must approve the company before its open jobs are visible to students.
+
+Student job browsing returns open jobs from companies approved for the student's college. Each job's `is_eligible` field reflects whether the student's CGPA meets the minimum. Applying additionally requires a future deadline and rejects duplicate applications. Uploading the resume before applying ensures its URL is saved with the application. When a company changes an application status to `Offered`, the student is marked `Placed`.
 
 ## API reference
 
@@ -131,7 +144,20 @@ Unless noted otherwise, successful JSON endpoints return:
 }
 ```
 
-Send `Authorization: Bearer <accessToken>` to authenticated endpoints. The API derives the acting user/profile ID from the token; clients must not send another user's identity to claim ownership. Normal JSON property names are shown in `snake_case`. PDF download endpoints return the file rather than the JSON envelope.
+Send `Authorization: Bearer <accessToken>` to authenticated endpoints. The API derives the acting user/profile ID from the token; clients must not send another user's identity to claim ownership. JSON property names below match the API; most domain fields are `snake_case`, while the standard envelope uses `success`, `message`, and `data`, and department analytics use camelCase `departmentName`. PDF download endpoints return the file rather than the JSON envelope.
+
+Errors use this shape (validation errors may include details in `errors`):
+
+```json
+{
+  "success": false,
+  "message": "Request validation failed",
+  "errorCode": "ERR_VALIDATION",
+  "errors": ["job_title: must not be blank"]
+}
+```
+
+Common statuses include `400` for invalid input, `401` for missing/invalid authentication or wrong login role, `403` for insufficient role/eligibility, `404` for a missing or unowned resource, and `409` for duplicate/conflicting operations. Login and registration are limited to 10 requests per IP per minute by an in-memory backend filter; this counter resets when the backend restarts.
 
 ### Authentication — `/auth`
 
@@ -141,7 +167,7 @@ Send `Authorization: Bearer <accessToken>` to authenticated endpoints. The API d
 | `POST /auth/login` | Public | `{email, password, role}`; role is `STUDENT`, `COLLEGE`, `COMPANY`, or `ADMIN` | `200`; `data: {accessToken, role, user_id, profile_id}` and refresh cookie |
 | `POST /auth/refresh` | Refresh cookie | `{}` | `200`; `data: {accessToken}` and rotated refresh cookie |
 | `POST /auth/logout` | Authenticated | `{}` | `200`; revokes refresh token and clears cookie |
-| `PUT /auth/change-password` | Authenticated | `{current_password, new_password}` | `200`; confirmation, clears refresh cookie |
+| `PUT /auth/change-password` | Authenticated | `{current_password, new_password}` | `200`; confirmation, clears refresh cookie and revokes refresh tokens |
 
 Registration examples:
 
@@ -171,7 +197,9 @@ Role-specific login example:
 }
 ```
 
-If the credentials belong to another role, the API responds with `401` and the generic message `Email or password is incorrect`. The refresh token is an HttpOnly cookie; keep it in the browser's cookie jar rather than copying it into JavaScript.
+Role-specific frontend pages always send `role`; API clients that do not use role-specific sign-in pages may omit it. If the credentials belong to another requested role, the API responds with `401` and the generic message `Email or password is incorrect`. The refresh token is an HttpOnly cookie; keep it in the browser's cookie jar rather than copying it into JavaScript.
+
+`new_password` follows the registration password policy and must differ from the current password. A successful password change revokes the user's refresh sessions. There is currently no change-password form in the role-specific dashboards; use the authenticated API endpoint.
 
 ### Public college lookup — `/colleges`
 
@@ -196,16 +224,16 @@ Example response data:
 
 | Method and route | Request | Successful response |
 |---|---|---|
-| `GET /student/profile` | None | Student profile, college/department IDs and names, placement status, skills, and resume URL |
+| `GET /student/profile` | None | `{student_id, email, student_name, phone_no, address, graduation_year, cgpa, resume_url, linkedin_url, github_url, placement_status, college_id, college_name, dept_id, department_name, skills}` |
 | `PUT /student/profile` | `{student_name, phone_no, address, graduation_year, cgpa, linkedin_url, github_url}` | Updated profile |
 | `POST /student/resume` | `multipart/form-data`, field `file` (PDF, max 2 MB) | `{resume_url: "/api/v1/student/resume/<uuid>"}` |
 | `GET /student/resume/{resumeId}` | UUID from the student's resume URL | PDF download, only for the owning student |
 | `POST /student/skills` | `{skill_name, proficiency_level}`; level: `Basic`, `Intermediate`, or `Advanced` | `201`; saved skill |
 | `DELETE /student/skills` | `{skill_id}` | Deleted skill ID |
-| `GET /student/jobs` | Optional query: `job_type`, `location`, `min_salary`, `search` | Array of eligible job details including `is_eligible` |
-| `POST /student/jobs/skill-gap` | `{job_id}` | `{job_id, match_percentage, matched_skills, missing_skills}` |
-| `POST /student/applications` | `{job_id}` | `201`; application with status and nested interviews |
-| `GET /student/applications` | None | Array of applications and nested interviews |
+| `GET /student/jobs` | Optional query: `job_type`, `location`, `min_salary`, `search` | Array of `{job_id, company_id, company_name, job_title, job_description, salary, job_type, location, required_skills, min_cgpa, application_deadline, is_eligible}` |
+| `POST /student/jobs/skill-gap` | `{job_id}` | `{job_id, match_percentage, matched_skills: [{skill_name, proficiency_level}], missing_skills}` |
+| `POST /student/applications` | `{job_id}` | `201`; `{app_id, job_id, job_title, company_name, salary, application_status, submitted_resume_url, applied_at, interviews}` |
+| `GET /student/applications` | None | Array of application objects with `interviews: [{interview_id, round_name, scheduled_at, meeting_link, status, feedback}]` |
 
 Example job-filter request:
 
@@ -217,18 +245,18 @@ GET /api/v1/student/jobs?job_type=Full-time&location=Mumbai&min_salary=600000&se
 
 | Method and route | Request | Successful response |
 |---|---|---|
-| `GET /company/profile` | None | Company ID, email, name, website, contact, and description |
+| `GET /company/profile` | None | `{company_id, email, company_name, website, contact_person, contact_phone, company_description}` |
 | `PUT /company/profile` | `{company_name, website, contact_person, contact_phone, company_description}` | Updated profile |
-| `POST /company/college-requests` | `{college_id}`; target college must be approved | `201`; college and `Pending` status |
-| `GET /company/college-requests` | None | Array of college IDs/names and approval statuses |
-| `GET /company/jobs` | None | This company's postings and application counts |
-| `POST /company/jobs` | Job object below | `201`; created posting |
-| `PUT /company/jobs` | `{job_id}` plus any fields to change | Updated posting; only this company's job can be changed |
-| `DELETE /company/jobs` | `{job_id}` | Closes the posting; applications/history are retained |
-| `POST /company/jobs/applicants` | `{job_id}` | Applicants with student profile, CGPA, skills, resume URL, and interviews |
-| `PUT /company/applications/status` | `{app_id, application_status}` | Updated applicant/application; status `Offered` marks the student placed |
-| `POST /company/interviews` | `{app_id, round_name, scheduled_at, meeting_link}` | `201`; scheduled interview |
-| `PUT /company/interviews` | `{interview_id, status, feedback}` (at least one field) | Updated interview |
+| `POST /company/college-requests` | `{college_id}`; target college must be approved | `201`; `{college_id, college_name, status, reviewed_at}` |
+| `GET /company/college-requests` | None | Array of `{college_id, college_name, status, reviewed_at}` |
+| `GET /company/jobs` | None | Array of this company's `{job_id, job_title, job_description, salary, job_type, location, required_skills, min_cgpa, application_deadline, job_status, application_count}` |
+| `POST /company/jobs` | Job object below | `201`; `{job_id, job_title, job_description, salary, job_type, location, required_skills, min_cgpa, application_deadline, job_status, application_count}` |
+| `PUT /company/jobs` | `{job_id}` plus any fields to change | Updated job object with the same fields; only this company's job can be changed |
+| `DELETE /company/jobs` | `{job_id}` | `{job_id, job_status: "Closed"}`; applications/history are retained |
+| `POST /company/jobs/applicants` | `{job_id}` | Array of `{app_id, student_id, student_name, email, phone_no, department_name, cgpa, application_status, submitted_resume_url, applied_at, skills, interviews}` |
+| `PUT /company/applications/status` | `{app_id, application_status}` | Updated applicant object with student/application details; status `Offered` marks the student placed |
+| `POST /company/interviews` | `{app_id, round_name, scheduled_at, meeting_link}` | `201`; `{interview_id, round_name, scheduled_at, meeting_link, status, feedback}` |
+| `PUT /company/interviews` | `{interview_id, status, feedback}` (at least one field) | Updated interview object |
 | `GET /company/applications/{applicationId}/resume` | Application ID | PDF download, only for the company that owns the job |
 
 Create job example:
@@ -250,26 +278,30 @@ Allowed job types: `Internship`, `Full-time`, `PPO`, `Part-time`. Application st
 
 ### College — `/college` (role `COLLEGE`)
 
-Management endpoints require the college's `approval_status` to be `Approved`.
+Management endpoints require the college's `approval_status` to be `Approved`. `GET /college/profile` remains available to let a pending college see its status.
 
 | Method and route | Request | Successful response |
 |---|---|---|
-| `GET /college/profile` | None | Profile including `college_id` and approval status |
-| `GET /college/departments` | None | Departments including `dept_id` and `college_id` |
-| `POST /college/departments` | `{department_name}` | `201`; created department |
+| `GET /college/profile` | None | `{college_id, email, college_name, phone_no, address, approval_status}` |
+| `GET /college/departments` | None | Array of `{dept_id, college_id, department_name}` |
+| `POST /college/departments` | `{department_name}` | `201`; created department object |
 | `DELETE /college/departments` | `{dept_id}` | Deleted department ID; fails if students use that department |
-| `GET /college/companies` | None | Companies requesting access and their status |
-| `PUT /college/companies/decision` | `{company_id, status}`; status `Approved` or `Rejected` | Updated access request |
-| `GET /college/students` | Optional query: `dept_id`, `placement_status` (`Placed`/`Unplaced`) | Matching students in this college |
-| `GET /college/analytics` | None | Student/placement totals, placement percentage, package statistics, and department breakdown |
+| `GET /college/companies` | None | Array of `{company_id, company_name, email, website, contact_person, contact_phone, company_description, status, reviewed_at}` |
+| `PUT /college/companies/decision` | `{company_id, status}`; status `Approved` or `Rejected` | Updated company access request |
+| `GET /college/students` | Optional query: `dept_id`, `placement_status` (`Placed`/`Unplaced`) | Array of `{student_id, email, student_name, phone_no, department_name, graduation_year, cgpa, placement_status}` |
+| `GET /college/analytics` | None | `{total_students, placed_students, placement_percentage, highest_package, average_package, department_breakdown: [{departmentName, total, placed}]}` |
+
+`highest_package` and `average_package` are calculated from the highest salary among each placed student's applications with status `Offered`; the schema does not contain a separate placement-package field.
+
+Company access requests can be submitted again after a college has rejected the previous request. A job posting can exist before approval, but students only see it for colleges where the company has been approved.
 
 ### Admin — `/admin` (role `ADMIN`)
 
 | Method and route | Request | Successful response |
 |---|---|---|
-| `GET /admin/colleges` | Optional query: `approval_status` (`Pending`, `Approved`, `Rejected`) | College records |
-| `POST /admin/colleges` | `{email, password, college_name, phone_no, address, approval_status}` | `201`; created college and user account |
-| `PUT /admin/colleges/decision` | `{college_id, approval_status}`; decision `Approved` or `Rejected` | Updated college and `approved_by` admin ID |
+| `GET /admin/colleges` | Optional query: `approval_status` (`Pending`, `Approved`, `Rejected`) | Array of `{college_id, email, college_name, phone_no, address, approval_status, approved_by, created_at}` |
+| `POST /admin/colleges` | `{email, password, college_name, phone_no, address, approval_status}` | `201`; created college object and user account |
+| `PUT /admin/colleges/decision` | `{college_id, approval_status}`; decision `Approved` or `Rejected` | Updated college object with `approved_by` admin ID |
 | `DELETE /admin/colleges` | `{college_id}` | Deleted ID; fails if the college has registered students |
 | `GET /admin/analytics` | None | `total_colleges`, `total_companies`, `total_students`, `total_active_jobs`, `overall_placement_rate` |
 
@@ -318,6 +350,8 @@ Set-Location .\StudentPlacementPortalBackend
 .\mvnw.cmd test
 ```
 
+Backend integration tests use H2 via `src/test/resources/application.properties` and do not require the local PostgreSQL database.
+
 Run frontend lint and production build:
 
 ```powershell
@@ -331,7 +365,8 @@ npm run build
 - Backend endpoints are role-protected; company resources are checked against the authenticated company's ID.
 - Admin is provisioned out-of-band and cannot self-register.
 - Passwords are BCrypt-hashed; JWT access tokens are signed with the configured Base64 secret.
-- Refresh tokens are HttpOnly cookies and are rotated during refresh. The access token is held in frontend memory.
+- Access tokens expire after 15 minutes; refresh tokens expire after 7 days, are HttpOnly cookies, and rotate during refresh. The frontend keeps the access token in memory and retries an expired-token request once.
+- Login and registration have a simple in-memory rate limit of 10 requests per IP per minute; use a shared rate-limit store for a multi-instance deployment.
 - Resume uploads accept PDF files only, validate PDF magic bytes, and enforce a 2 MB limit.
 - Never commit `.env` files or put secrets in `VITE_*` variables.
 
