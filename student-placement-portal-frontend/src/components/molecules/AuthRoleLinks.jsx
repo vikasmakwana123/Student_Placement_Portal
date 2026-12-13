@@ -4,7 +4,6 @@ const roleOptions = [
   { slug: 'student', label: 'Student' },
   { slug: 'college', label: 'College' },
   { slug: 'company', label: 'Company' },
-  { slug: 'admin', label: 'Admin' },
 ]
 
 export function AuthRoleLinks({ page = 'login', currentRole }) {

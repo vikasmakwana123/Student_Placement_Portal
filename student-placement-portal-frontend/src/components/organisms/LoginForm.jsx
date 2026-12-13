@@ -25,7 +25,7 @@ export function LoginForm({ role, notice }) {
     setError('')
     setBusy(true)
     try {
-      await login({ email: email.trim(), password })
+      await login({ email: email.trim(), password, role: role.toUpperCase() })
       navigate(`/dashboard/${role}`)
     } catch (requestError) {
       setError(requestError.message)

@@ -6,7 +6,6 @@ const roles = [
   { slug: 'student', label: 'Student', description: 'Find opportunities and build your career.' },
   { slug: 'college', label: 'College', description: 'Connect your students with employers.' },
   { slug: 'company', label: 'Company', description: 'Meet emerging talent and hire.' },
-  { slug: 'admin', label: 'Administrator', description: 'Manage the placement portal.' },
 ]
 
 export function HomePage() {

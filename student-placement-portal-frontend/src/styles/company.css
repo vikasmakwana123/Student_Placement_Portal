@@ -1,0 +1,498 @@
+.app-shell-wide {
+  display: block;
+  min-height: 100vh;
+  background: #f7f8f6;
+}
+
+.app-shell-wide .form-panel {
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 46px clamp(24px, 4vw, 64px) 25px;
+}
+
+.app-shell-wide .company-dashboard {
+  width: min(100%, 1120px);
+  max-width: none;
+  margin: 0 auto;
+}
+
+.company-header,
+.company-section-heading,
+.company-job-card-heading,
+.company-applicant-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.company-header h1 {
+  margin: 13px 0 7px;
+  color: #192923;
+  font-family: var(--serif);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 400;
+  letter-spacing: -1.3px;
+}
+
+.company-header p,
+.company-section-heading p {
+  margin: 0;
+  color: #748078;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.company-header .company-identifier {
+  margin-top: 6px;
+  color: #435248;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.company-identifier code {
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: #edf3ee;
+  color: #23483c;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+
+.company-primary-button,
+.company-secondary-button,
+.company-danger-button {
+  min-height: 36px;
+  border: 1px solid #dfe7e1;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #385848;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.company-primary-button {
+  border-color: #23483c;
+  background: #23483c;
+  color: #fff;
+}
+
+.company-primary-button:hover:not(:disabled) {
+  background: #183d35;
+}
+
+.company-secondary-button:hover:not(:disabled) {
+  border-color: #9ab6a2;
+  background: #f7faf7;
+}
+
+.company-danger-button {
+  color: #a34a3d;
+}
+
+.company-danger-button:hover:not(:disabled) {
+  border-color: #d7aaa2;
+  background: #fff7f5;
+}
+
+.company-primary-button:disabled,
+.company-secondary-button:disabled,
+.company-danger-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.company-section {
+  margin-top: 24px;
+  border: 1px solid #e5eae6;
+  border-radius: 9px;
+  padding: 22px;
+  background: #fff;
+}
+
+.company-section-heading {
+  align-items: end;
+  margin-bottom: 17px;
+}
+
+.company-section-heading h2 {
+  margin: 0 0 5px;
+  color: #263a30;
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.company-section-heading h3 {
+  margin: 0 0 5px;
+  color: #263a30;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.company-profile-form,
+.company-job-form-grid,
+.company-college-request-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 13px;
+}
+
+.company-profile-form label,
+.company-job-form-grid label,
+.company-college-request-form label,
+.company-applicant-actions label,
+.company-interview-form label {
+  display: grid;
+  gap: 5px;
+  color: #66746a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.company-profile-form input,
+.company-profile-form textarea,
+.company-job-form-grid input,
+.company-job-form-grid select,
+.company-job-form-grid textarea,
+.company-college-request-form input,
+.company-applicant-actions select,
+.company-interview-form input,
+.company-interview-update input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #dfe7e1;
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #26342d;
+  font: inherit;
+  font-size: 12px;
+}
+
+.company-interview-update select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #dfe7e1;
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #26342d;
+  font: inherit;
+  font-size: 12px;
+}
+
+.company-profile-form textarea,
+.company-job-form-grid textarea {
+  resize: vertical;
+}
+
+.company-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.company-college-request-form {
+  grid-template-columns: minmax(180px, 300px) auto;
+  justify-content: start;
+  margin-bottom: 18px;
+}
+
+.company-table-wrap {
+  overflow-x: auto;
+}
+
+.company-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.company-table th {
+  padding: 10px 9px;
+  border-bottom: 1px solid #e8ede9;
+  color: #849087;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.company-table td {
+  padding: 12px 9px;
+  border-bottom: 1px solid #eef1ee;
+  color: #435248;
+  font-size: 12px;
+}
+
+.company-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: #edf1ee;
+  color: #59665d;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.company-status-approved,
+.company-status-open,
+.company-status-offered,
+.company-status-completed {
+  background: #e8f4eb;
+  color: #356b45;
+}
+
+.company-status-pending,
+.company-status-scheduled {
+  background: #fff4dc;
+  color: #896418;
+}
+
+.company-status-rejected,
+.company-status-cancelled,
+.company-status-closed {
+  background: #fbe9e6;
+  color: #a34a3d;
+}
+
+.company-job-form {
+  border-bottom: 1px solid #e8ede9;
+  padding-bottom: 22px;
+}
+
+.company-job-description {
+  grid-column: 1 / -1;
+}
+
+.company-form-actions,
+.company-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.company-jobs-heading {
+  margin-top: 22px;
+}
+
+.company-job-list,
+.company-applicant-list {
+  display: grid;
+  gap: 12px;
+}
+
+.company-job-card,
+.company-applicant-card {
+  border: 1px solid #e8ede9;
+  border-radius: 7px;
+  padding: 16px;
+}
+
+.company-job-card-heading,
+.company-applicant-heading {
+  align-items: center;
+}
+
+.company-job-card-heading h3,
+.company-applicant-heading h3 {
+  margin: 0 0 4px;
+  color: #30453a;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.company-job-card-heading p,
+.company-applicant-heading p,
+.company-job-description-copy {
+  margin: 0;
+  color: #748078;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.company-job-description-copy {
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+
+.company-job-meta,
+.company-applicant-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.company-job-meta span,
+.company-applicant-skills span {
+  border-radius: 20px;
+  padding: 5px 8px;
+  background: #edf3ee;
+  color: #435248;
+  font-size: 10px;
+}
+
+.company-applicant-heading > strong {
+  color: #23483c;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.company-applicant-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.company-applicant-actions label {
+  min-width: 180px;
+}
+
+.company-interview-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 16px;
+  border-top: 1px solid #eef1ee;
+  padding-top: 14px;
+}
+
+.company-interview-form h4 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #435248;
+  font-size: 12px;
+}
+
+.company-interviews {
+  margin-top: 16px;
+  border-top: 1px solid #eef1ee;
+  padding-top: 14px;
+}
+
+.company-interviews h4 {
+  margin: 0 0 10px;
+  color: #435248;
+  font-size: 12px;
+}
+
+.company-interview-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid #eef1ee;
+  padding: 12px 0;
+  color: #435248;
+  font-size: 11px;
+}
+
+.company-interview-row > div:first-child {
+  display: grid;
+  gap: 5px;
+}
+
+.company-interview-row a {
+  color: #356b45;
+}
+
+.company-interview-row p {
+  margin: 0;
+  color: #748078;
+}
+
+.company-interview-update {
+  display: grid;
+  min-width: 230px;
+  gap: 7px;
+}
+
+.company-alert {
+  margin-top: 17px;
+  border-radius: 6px;
+  padding: 11px 13px;
+  font-size: 12px;
+}
+
+.company-alert-error {
+  background: #fff0ed;
+  color: #9c3e32;
+}
+
+.company-alert-success {
+  background: #edf7ef;
+  color: #356b45;
+}
+
+.company-empty {
+  padding: 18px !important;
+  color: #849087 !important;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .app-shell-wide .form-panel {
+    padding: 30px 28px;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell-wide .form-panel {
+    padding: 22px 18px;
+  }
+
+  .company-section {
+    padding: 16px 13px;
+  }
+
+  .company-profile-form,
+  .company-job-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .company-profile-wide,
+  .company-job-description {
+    grid-column: auto;
+  }
+
+  .company-college-request-form {
+    grid-template-columns: 1fr auto;
+  }
+
+  .company-section-heading,
+  .company-job-card-heading,
+  .company-applicant-heading {
+    align-items: flex-start;
+  }
+
+  .company-interview-form {
+    grid-template-columns: 1fr;
+  }
+
+  .company-interview-form h4 {
+    grid-column: auto;
+  }
+
+  .company-interview-row {
+    flex-direction: column;
+  }
+
+  .company-interview-update {
+    width: 100%;
+  }
+}
