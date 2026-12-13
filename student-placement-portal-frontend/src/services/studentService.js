@@ -22,8 +22,11 @@ export function uploadStudentResume(file) {
 }
 
 export async function downloadStudentResume(resumeUrl) {
-  const apiPath = resumeUrl.replace(/^\/api\/v1/, '')
-  const { data } = await apiClient.get(apiPath, { responseType: 'blob' })
+  const match = resumeUrl.match(/^\/api\/v1\/student\/resume\/([0-9a-f-]{36})$/i)
+  if (!match) throw new Error('The saved resume URL is invalid.')
+  const { data } = await apiClient.get(`/student/resume/${match[1]}`, {
+    responseType: 'blob',
+  })
   return data
 }
 
