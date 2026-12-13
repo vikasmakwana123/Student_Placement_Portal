@@ -7,17 +7,22 @@ import com.team9.studentplacementportalbackend.auth.dao.Department;
 import com.team9.studentplacementportalbackend.auth.dao.DepartmentRepository;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfile;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfileRepository;
+import com.team9.studentplacementportalbackend.auth.dao.ApprovalStatus;
 import com.team9.studentplacementportalbackend.auth.dao.Role;
 import com.team9.studentplacementportalbackend.auth.dao.UserAccountRepository;
+import com.team9.studentplacementportalbackend.college.dao.CollegeCompanyApproval;
+import com.team9.studentplacementportalbackend.college.dao.CollegeCompanyApprovalRepository;
 import com.team9.studentplacementportalbackend.auth.dto.LoginRequest;
 import com.team9.studentplacementportalbackend.auth.dto.RegisterRequest;
 import com.team9.studentplacementportalbackend.auth.service.AuthService;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockCookie;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,9 +32,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -37,10 +44,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.sql.Timestamp;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.Stream;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.student.resume-storage-directory=target/test-resumes")
 @AutoConfigureMockMvc
 class StudentPlacementPortalBackendApplicationTests {
     @Autowired
@@ -69,6 +80,25 @@ class StudentPlacementPortalBackendApplicationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private CollegeCompanyApprovalRepository collegeApprovals;
+
+    @AfterEach
+    void cleanResumeTestFiles() throws Exception {
+        Path resumeDirectory = Path.of("target/test-resumes").toAbsolutePath().normalize();
+        if (!Files.isDirectory(resumeDirectory)) {
+            return;
+        }
+        try (Stream<Path> files = Files.list(resumeDirectory)) {
+            for (Path file : files.toList()) {
+                if (file.getFileName().toString().matches("[0-9a-fA-F-]{36}\\.pdf")) {
+                    Files.deleteIfExists(file);
+                }
+            }
+        }
+        Files.deleteIfExists(resumeDirectory);
+    }
 
     @Test
     void authEndpointsIssueRotateAndClearRefreshCookie() throws Exception {
@@ -327,5 +357,353 @@ class StudentPlacementPortalBackendApplicationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(
                         "This college has registered students and cannot be deleted"));
+    }
+
+    @Test
+    void approvedCollegeCanManageDepartmentsCompaniesStudentsAndAnalytics() throws Exception {
+        String collegePassword = "CollegePassword@789";
+        authService.register(new RegisterRequest(
+                Role.COLLEGE, "college-dashboard@example.com", collegePassword,
+                null, null, null, "5550102", null, null,
+                "Dashboard College", null, null, null, null, null, null));
+        var collegeUser = users.findByEmailIgnoreCase("college-dashboard@example.com").orElseThrow();
+        var college = colleges.findByUserId(collegeUser.getUserId()).orElseThrow();
+        String collegeToken = (String) authService.login(new LoginRequest(
+                "college-dashboard@example.com", collegePassword)).data().get("accessToken");
+
+        mockMvc.perform(get("/api/v1/college/profile")
+                        .header("Authorization", "Bearer " + collegeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.approval_status").value("Pending"));
+
+        mockMvc.perform(post("/api/v1/college/departments")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"department_name":"Computer Science"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        var adminUser = users.saveAndFlush(new com.team9.studentplacementportalbackend.auth.dao.UserAccount(
+                "college-review-admin@example.com",
+                passwordEncoder.encode("AdminPassword@789"), Role.ADMIN));
+        var admin = admins.save(new AdminProfile(adminUser.getUserId(), "College Review Admin"));
+        college.review(ApprovalStatus.Approved, admin.getAdminId());
+        colleges.saveAndFlush(college);
+
+        MvcResult createdDepartment = mockMvc.perform(post("/api/v1/college/departments")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"department_name":"Computer Science"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.department_name").value("Computer Science"))
+                .andReturn();
+        Number departmentNumber = com.jayway.jsonpath.JsonPath.read(
+                createdDepartment.getResponse().getContentAsString(), "$.data.dept_id");
+        long departmentId = departmentNumber.longValue();
+
+        authService.register(new RegisterRequest(
+                Role.COMPANY, "college-request-company@example.com", "CompanyPassword@789",
+                null, null, null, null, null, null,
+                null, null, null, "College Request Company", null, null, null));
+        var companyUser = users.findByEmailIgnoreCase("college-request-company@example.com").orElseThrow();
+        var company = companies.findByUserId(companyUser.getUserId()).orElseThrow();
+        collegeApprovals.saveAndFlush(new CollegeCompanyApproval(college.getCollegeId(), company.getCompanyId()));
+
+        mockMvc.perform(get("/api/v1/college/companies")
+                        .header("Authorization", "Bearer " + collegeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].status").value("Pending"))
+                .andExpect(jsonPath("$.data[0].email").value("college-request-company@example.com"));
+
+        mockMvc.perform(put("/api/v1/college/companies/decision")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"company_id": %d, "status": "Approved"}
+                                """.formatted(company.getCompanyId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("Approved"));
+
+        authService.register(new RegisterRequest(
+                Role.STUDENT, "placed-student@example.com", "StudentPassword@789",
+                "Placed Student", college.getCollegeId(), departmentId,
+                null, 2027, new java.math.BigDecimal("8.5"),
+                null, null, null, null, null, null, null));
+        authService.register(new RegisterRequest(
+                Role.STUDENT, "unplaced-student@example.com", "StudentPassword@789",
+                "Unplaced Student", college.getCollegeId(), departmentId,
+                null, 2027, new java.math.BigDecimal("7.5"),
+                null, null, null, null, null, null, null));
+
+        jdbcTemplate.update(
+                "update students set placement_status = ? where user_id = ?",
+                "Placed", users.findByEmailIgnoreCase("placed-student@example.com")
+                        .orElseThrow().getUserId());
+        jdbcTemplate.update("delete from applications");
+        jdbcTemplate.update("delete from job_postings");
+        jdbcTemplate.update(
+                "insert into job_postings (job_status, application_deadline, salary) values (?, ?, ?)",
+                "Open", Timestamp.from(Instant.now().plus(1, ChronoUnit.DAYS)),
+                new java.math.BigDecimal("1200000"));
+        Long jobId = jdbcTemplate.queryForObject("select max(job_id) from job_postings", Long.class);
+        Long placedStudentId = jdbcTemplate.queryForObject(
+                "select student_id from students where user_id = ?",
+                Long.class,
+                users.findByEmailIgnoreCase("placed-student@example.com").orElseThrow().getUserId());
+        jdbcTemplate.update(
+                "insert into applications (student_id, job_id, application_status) values (?, ?, ?)",
+                placedStudentId, jobId, "Offered");
+
+        mockMvc.perform(get("/api/v1/college/students")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .param("dept_id", String.valueOf(departmentId))
+                        .param("placement_status", "Placed"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].student_name").value("Placed Student"));
+
+        mockMvc.perform(get("/api/v1/college/analytics")
+                        .header("Authorization", "Bearer " + collegeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total_students").value(2))
+                .andExpect(jsonPath("$.data.placed_students").value(1))
+                .andExpect(jsonPath("$.data.placement_percentage").value(50.0))
+                .andExpect(jsonPath("$.data.highest_package").value(1200000.0))
+                .andExpect(jsonPath("$.data.department_breakdown[0].total").value(2))
+                .andExpect(jsonPath("$.data.department_breakdown[0].placed").value(1));
+
+        mockMvc.perform(delete("/api/v1/college/departments")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"dept_id": %d}
+                                """.formatted(departmentId)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void studentEndpointsManageProfileSkillsResumeJobsAndApplications() throws Exception {
+        authService.register(new RegisterRequest(
+                Role.COLLEGE, "student-module-college@example.com", "CollegePassword@789",
+                null, null, null, "5550103", null, null,
+                "Student Module College", null, null, null, null, null, null));
+        var collegeUser = users.findByEmailIgnoreCase("student-module-college@example.com").orElseThrow();
+        var college = colleges.findByUserId(collegeUser.getUserId()).orElseThrow();
+        var department = departments.save(new Department(college.getCollegeId(), "Engineering"));
+
+        authService.register(new RegisterRequest(
+                Role.COMPANY, "student-module-company@example.com", "CompanyPassword@789",
+                null, null, null, null, null, null,
+                null, null, null, "Student Module Company", null, null, null));
+        var companyUser = users.findByEmailIgnoreCase("student-module-company@example.com").orElseThrow();
+        var company = companies.findByUserId(companyUser.getUserId()).orElseThrow();
+        var approval = new CollegeCompanyApproval(college.getCollegeId(), company.getCompanyId());
+        approval.review(ApprovalStatus.Approved);
+        collegeApprovals.saveAndFlush(approval);
+
+        String studentPassword = "StudentPassword@789";
+        authService.register(new RegisterRequest(
+                Role.STUDENT, "student-module@example.com", studentPassword,
+                "Original Student", college.getCollegeId(), department.getDeptId(),
+                null, 2027, new java.math.BigDecimal("8.50"),
+                null, null, null, null, null, null, null));
+        String studentToken = (String) authService.login(new LoginRequest(
+                "student-module@example.com", studentPassword)).data().get("accessToken");
+
+        mockMvc.perform(get("/api/v1/student/profile")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.college_name").value("Student Module College"))
+                .andExpect(jsonPath("$.data.department_name").value("Engineering"))
+                .andExpect(jsonPath("$.data.placement_status").value("Unplaced"));
+
+        mockMvc.perform(put("/api/v1/student/profile")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "student_name": "Updated Student",
+                                  "phone_no": "5550199",
+                                  "address": "Mumbai",
+                                  "cgpa": 8.75,
+                                  "linkedin_url": "https://linkedin.com/in/updated",
+                                  "github_url": "https://github.com/updated"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.student_name").value("Updated Student"))
+                .andExpect(jsonPath("$.data.cgpa").value(8.75));
+
+        mockMvc.perform(post("/api/v1/student/skills")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"skill_name":"Java","proficiency_level":"Intermediate"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.skill_name").value("Java"));
+        mockMvc.perform(post("/api/v1/student/skills")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"skill_name":"java","proficiency_level":"Advanced"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.proficiency_level").value("Advanced"));
+
+        MockMultipartFile resumeFile = new MockMultipartFile(
+                "file", "resume.pdf", "application/pdf",
+                "%PDF-1.4\nStudent resume".getBytes(StandardCharsets.US_ASCII));
+        MvcResult resumeUpload = mockMvc.perform(multipart("/api/v1/student/resume")
+                        .file(resumeFile)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.resume_url").isNotEmpty())
+                .andReturn();
+        String resumeUrl = com.jayway.jsonpath.JsonPath.read(
+                resumeUpload.getResponse().getContentAsString(), "$.data.resume_url");
+        mockMvc.perform(get(resumeUrl)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+
+        authService.register(new RegisterRequest(
+                Role.STUDENT, "other-student@example.com", "OtherStudentPassword@789",
+                "Other Student", college.getCollegeId(), department.getDeptId(),
+                null, 2027, new java.math.BigDecimal("7.0"),
+                null, null, null, null, null, null, null));
+        String otherStudentToken = (String) authService.login(new LoginRequest(
+                "other-student@example.com", "OtherStudentPassword@789")).data().get("accessToken");
+        mockMvc.perform(get(resumeUrl)
+                        .header("Authorization", "Bearer " + otherStudentToken))
+                .andExpect(status().isNotFound());
+
+        jdbcTemplate.update("delete from applications");
+        jdbcTemplate.update("delete from job_postings");
+        long eligibleJobId = insertJob(
+                company.getCompanyId(), "Backend Engineer", "Full-time", "Mumbai",
+                new String[]{"Java", "Spring Boot"}, new java.math.BigDecimal("7.5"),
+                Instant.now().plus(2, ChronoUnit.DAYS), "Open", new java.math.BigDecimal("1200000"));
+        long expiredJobId = insertJob(
+                company.getCompanyId(), "Expired Engineer", "Full-time", "Mumbai",
+                new String[]{"Java"}, new java.math.BigDecimal("7.0"),
+                Instant.now().minus(1, ChronoUnit.DAYS), "Open", new java.math.BigDecimal("800000"));
+        long highCgpaJobId = insertJob(
+                company.getCompanyId(), "Advanced Engineer", "Full-time", "Mumbai",
+                new String[]{"Java"}, new java.math.BigDecimal("9.0"),
+                Instant.now().plus(2, ChronoUnit.DAYS), "Open", new java.math.BigDecimal("1500000"));
+
+        mockMvc.perform(get("/api/v1/student/jobs")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .param("job_type", "Full-time")
+                        .param("location", "Mum")
+                        .param("min_salary", "600000")
+                        .param("search", "Backend"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].job_id").value(eligibleJobId))
+                .andExpect(jsonPath("$.data[0].is_eligible").value(true));
+
+        mockMvc.perform(post("/api/v1/student/jobs/skill-gap")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"job_id": %d}
+                                """.formatted(eligibleJobId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.match_percentage").value(50.0))
+                .andExpect(jsonPath("$.data.matched_skills[0].skill_name").value("Java"))
+                .andExpect(jsonPath("$.data.missing_skills[0]").value("Spring Boot"));
+
+        mockMvc.perform(post("/api/v1/student/applications")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"job_id": %d}
+                                """.formatted(expiredJobId)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/v1/student/applications")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"job_id": %d}
+                                """.formatted(highCgpaJobId)))
+                .andExpect(status().isForbidden());
+
+        MvcResult application = mockMvc.perform(post("/api/v1/student/applications")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"job_id": %d}
+                                """.formatted(eligibleJobId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.application_status").value("Applied"))
+                .andExpect(jsonPath("$.data.submitted_resume_url").value(resumeUrl))
+                .andReturn();
+        Number appNumber = com.jayway.jsonpath.JsonPath.read(
+                application.getResponse().getContentAsString(), "$.data.app_id");
+        jdbcTemplate.update("""
+                insert into interviews (app_id, round_name, scheduled_at, meeting_link, status, feedback)
+                values (?, ?, ?, ?, ?, ?)
+                """, appNumber.longValue(), "Technical Round",
+                Timestamp.from(Instant.now().plus(1, ChronoUnit.DAYS)),
+                "https://meet.example.com/round", "Scheduled", null);
+
+        mockMvc.perform(post("/api/v1/student/applications")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"job_id": %d}
+                                """.formatted(eligibleJobId)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/student/applications")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].interviews.length()").value(1))
+                .andExpect(jsonPath("$.data[0].interviews[0].round_name").value("Technical Round"));
+
+        Number skillId = com.jayway.jsonpath.JsonPath.read(
+                mockMvc.perform(get("/api/v1/student/profile")
+                                .header("Authorization", "Bearer " + studentToken))
+                        .andReturn().getResponse().getContentAsString(),
+                "$.data.skills[0].skill_id");
+        mockMvc.perform(delete("/api/v1/student/skills")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"skill_id": %d}
+                                """.formatted(skillId.longValue())))
+                .andExpect(status().isOk());
+    }
+
+    private long insertJob(
+            Long companyId, String title, String jobType, String location, String[] requiredSkills,
+            java.math.BigDecimal minimumCgpa, Instant deadline, String status, java.math.BigDecimal salary) {
+        org.springframework.jdbc.support.KeyHolder keyHolder =
+                new org.springframework.jdbc.support.GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            var statement = connection.prepareStatement("""
+                    insert into job_postings (
+                        company_id, job_title, job_description, salary, job_type, location,
+                        required_skills, min_cgpa, application_deadline, job_status
+                    ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, new String[]{"job_id"});
+            statement.setLong(1, companyId);
+            statement.setString(2, title);
+            statement.setString(3, title + " role");
+            statement.setBigDecimal(4, salary);
+            statement.setString(5, jobType);
+            statement.setString(6, location);
+            statement.setArray(7, connection.createArrayOf("VARCHAR", requiredSkills));
+            statement.setBigDecimal(8, minimumCgpa);
+            statement.setTimestamp(9, Timestamp.from(deadline));
+            statement.setString(10, status);
+            return statement;
+        }, keyHolder);
+        return keyHolder.getKey().longValue();
     }
 }

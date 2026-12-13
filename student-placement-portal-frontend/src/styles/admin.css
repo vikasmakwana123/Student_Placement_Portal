@@ -1,10 +1,13 @@
 .app-shell-wide {
-  grid-template-columns: minmax(260px, 0.62fr) minmax(0, 2fr);
+  display: block;
+  min-height: 100vh;
+  background: #f7f8f6;
 }
 
 .app-shell-wide .form-panel {
   align-items: stretch;
   justify-content: flex-start;
+  width: 100%;
   padding: 46px clamp(24px, 4vw, 64px) 25px;
 }
 

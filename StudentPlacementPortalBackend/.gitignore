@@ -9,6 +9,7 @@ target/
 .env.*
 !.env.example
 student_placement_portal_api_security_specification.md
+uploads/
 
 ### STS ###
 .apt_generated
