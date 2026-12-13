@@ -36,4 +36,8 @@ public class Department {
     public Long getCollegeId() {
         return collegeId;
     }
+
+    public String getDepartmentName() {
+        return departmentName;
+    }
 }

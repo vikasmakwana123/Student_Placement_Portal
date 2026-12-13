@@ -1,4 +1,4 @@
-package com.team9.studentplacementportalbackend.auth.dao;
+package com.team9.studentplacementportalbackend.student.dao;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,6 +40,15 @@ public class StudentProfile {
     @Column(columnDefinition = "text")
     private String address;
 
+    @Column(name = "resume_url", columnDefinition = "text")
+    private String resumeUrl;
+
+    @Column(name = "linkedin_url", columnDefinition = "text")
+    private String linkedinUrl;
+
+    @Column(name = "github_url", columnDefinition = "text")
+    private String githubUrl;
+
     @Column(name = "graduation_year", nullable = false)
     private Integer graduationYear;
 
@@ -71,5 +80,85 @@ public class StudentProfile {
 
     public Long getStudentId() {
         return studentId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public Long getCollegeId() {
+        return collegeId;
+    }
+
+    public Long getDepartmentId() {
+        return departmentId;
+    }
+
+    public String getStudentName() {
+        return studentName;
+    }
+
+    public String getPhoneNo() {
+        return phoneNo;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public String getResumeUrl() {
+        return resumeUrl;
+    }
+
+    public String getLinkedinUrl() {
+        return linkedinUrl;
+    }
+
+    public String getGithubUrl() {
+        return githubUrl;
+    }
+
+    public Integer getGraduationYear() {
+        return graduationYear;
+    }
+
+    public BigDecimal getCgpa() {
+        return cgpa;
+    }
+
+    public PlacementStatus getPlacementStatus() {
+        return placementStatus;
+    }
+
+    public void updateProfile(String studentName, String phoneNo, String address,
+                              Integer graduationYear, BigDecimal cgpa,
+                              String linkedinUrl, String githubUrl) {
+        this.studentName = studentName;
+        if (phoneNo != null) {
+            this.phoneNo = blankToNull(phoneNo);
+        }
+        if (address != null) {
+            this.address = blankToNull(address);
+        }
+        if (graduationYear != null) {
+            this.graduationYear = graduationYear;
+        }
+        if (cgpa != null) {
+            this.cgpa = cgpa;
+        }
+        if (linkedinUrl != null) {
+            this.linkedinUrl = blankToNull(linkedinUrl);
+        }
+        if (githubUrl != null) {
+            this.githubUrl = blankToNull(githubUrl);
+        }
+    }
+
+    public void setResumeUrl(String resumeUrl) {
+        this.resumeUrl = resumeUrl;
+    }
+
+    private String blankToNull(String value) {
+        return value.isBlank() ? null : value;
     }
 }

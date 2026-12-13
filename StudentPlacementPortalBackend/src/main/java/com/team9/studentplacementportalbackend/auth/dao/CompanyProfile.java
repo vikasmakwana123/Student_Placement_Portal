@@ -57,4 +57,28 @@ public class CompanyProfile {
     public Long getCompanyId() {
         return companyId;
     }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public String getContactPerson() {
+        return contactPerson;
+    }
+
+    public String getContactPhone() {
+        return contactPhone;
+    }
+
+    public String getCompanyDescription() {
+        return companyDescription;
+    }
 }
