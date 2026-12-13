@@ -1,0 +1,7 @@
+# Local environment files and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local-only project specification
+/student_placement_portal_api_security_specification.md

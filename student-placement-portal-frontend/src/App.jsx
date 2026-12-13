@@ -1,0 +1,38 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminLoginPage } from './pages/auth/login/AdminLoginPage'
+import { CollegeLoginPage } from './pages/auth/login/CollegeLoginPage'
+import { CompanyLoginPage } from './pages/auth/login/CompanyLoginPage'
+import { StudentLoginPage } from './pages/auth/login/StudentLoginPage'
+import { CollegeRegisterPage } from './pages/auth/register/CollegeRegisterPage'
+import { CompanyRegisterPage } from './pages/auth/register/CompanyRegisterPage'
+import { StudentRegisterPage } from './pages/auth/register/StudentRegisterPage'
+import { DashboardPage } from './pages/DashboardPage'
+import { HomePage } from './pages/HomePage'
+import { ProtectedRoute } from './pages/ProtectedRoute'
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/auth/login/student" element={<StudentLoginPage />} />
+      <Route path="/auth/login/college" element={<CollegeLoginPage />} />
+      <Route path="/auth/login/company" element={<CompanyLoginPage />} />
+      <Route path="/auth/login/admin" element={<AdminLoginPage />} />
+      <Route path="/auth/register/student" element={<StudentRegisterPage />} />
+      <Route path="/auth/register/college" element={<CollegeRegisterPage />} />
+      <Route path="/auth/register/company" element={<CompanyRegisterPage />} />
+      <Route path="/auth/register/admin" element={<Navigate to="/auth/login/admin" replace />} />
+      <Route
+        path="/dashboard/:role"
+        element={(
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        )}
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+export default App
