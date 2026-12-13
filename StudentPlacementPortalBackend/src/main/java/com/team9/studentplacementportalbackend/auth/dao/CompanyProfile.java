@@ -81,4 +81,17 @@ public class CompanyProfile {
     public String getCompanyDescription() {
         return companyDescription;
     }
+
+    public void updateProfile(
+            String companyName,
+            String website,
+            String contactPerson,
+            String contactPhone,
+            String companyDescription) {
+        this.companyName = companyName;
+        this.website = website;
+        this.contactPerson = contactPerson;
+        this.contactPhone = contactPhone;
+        this.companyDescription = companyDescription;
+    }
 }

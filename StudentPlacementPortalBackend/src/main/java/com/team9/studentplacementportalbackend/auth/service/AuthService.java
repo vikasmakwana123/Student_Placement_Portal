@@ -115,6 +115,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw invalidCredentials();
         }
+        if (request.role() != null && request.role() != user.getRole()) {
+            throw invalidCredentials();
+        }
         return createSession(user);
     }
 
