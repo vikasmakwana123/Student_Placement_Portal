@@ -1,4 +1,23 @@
-export function StudentResumePanel({ resumeUrl, uploading, onUpload, onDownload }) {
+import { useEffect, useRef } from 'react'
+
+export function StudentResumePanel({
+  resumeUrl,
+  uploading,
+  viewing,
+  previewUrl,
+  onUpload,
+  onView,
+  onClosePreview,
+  onDownload,
+}) {
+  const previewDialog = useRef(null)
+
+  useEffect(() => {
+    const dialog = previewDialog.current
+    if (previewUrl && dialog && !dialog.open) dialog.showModal()
+    if (!previewUrl && dialog?.open) dialog.close()
+  }, [previewUrl])
+
   function submit(event) {
     event.preventDefault()
     const file = event.currentTarget.elements.resume.files[0]
@@ -21,11 +40,27 @@ export function StudentResumePanel({ resumeUrl, uploading, onUpload, onDownload 
           </button>
         </form>
         {resumeUrl && (
-          <button type="button" className="student-secondary-button" onClick={onDownload}>
-            Download current resume
-          </button>
+          <div className="student-resume-actions">
+            <button type="button" className="student-secondary-button" onClick={onView} disabled={viewing}>
+              {viewing ? 'Loading resume…' : 'View current resume'}
+            </button>
+            <button type="button" className="student-secondary-button" onClick={onDownload}>
+              Download current resume
+            </button>
+          </div>
         )}
       </div>
+      <dialog ref={previewDialog} className="student-resume-preview" onClose={onClosePreview}>
+        <div className="student-resume-preview-content">
+          <header>
+            <h3>Resume preview</h3>
+            <button type="button" className="student-secondary-button" onClick={() => previewDialog.current?.close()}>
+              Close
+            </button>
+          </header>
+          {previewUrl && <iframe src={previewUrl} title="Resume PDF preview" />}
+        </div>
+      </dialog>
     </section>
   )
 }

@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
-import java.nio.file.Path;
+import java.nio.file.NoSuchFileException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -195,7 +195,7 @@ public class CompanyService {
     }
 
     @Transactional(readOnly = true)
-    public Path getApplicantResume(Long companyId, Long applicationId) {
+    public byte[] getApplicantResume(Long companyId, Long applicationId) {
         requireCompany(companyId);
         String resumeUrl = companyDao.findSubmittedResumeUrl(companyId, applicationId);
         if (resumeUrl == null) {
@@ -207,8 +207,11 @@ public class CompanyService {
         }
         try {
             return resumeStorage.find(UUID.fromString(matcher.group(1)));
-        } catch (IOException exception) {
+        } catch (NoSuchFileException exception) {
             throw notFound("Resume file was not found");
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "ERR_STORAGE",
+                    "The resume could not be read");
         }
     }
 

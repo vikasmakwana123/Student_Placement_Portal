@@ -34,7 +34,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.NoSuchFileException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -120,7 +119,7 @@ public class StudentService {
     }
 
     @Transactional
-    public Path getResume(Long studentId, UUID resumeId) {
+    public byte[] getResume(Long studentId, UUID resumeId) {
         StudentProfile student = requireStudent(studentId);
         String expectedUrl = "/api/v1/student/resume/" + resumeId;
         if (!expectedUrl.equals(student.getResumeUrl())

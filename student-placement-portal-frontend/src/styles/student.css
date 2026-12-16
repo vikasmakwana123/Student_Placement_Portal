@@ -200,6 +200,55 @@
   max-width: 430px;
 }
 
+.student-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-resume-preview {
+  width: min(940px, calc(100vw - 32px));
+  height: min(90vh, 900px);
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 0;
+  box-shadow: 0 18px 60px rgba(13, 30, 27, 0.28);
+}
+
+.student-resume-preview::backdrop {
+  background: rgba(13, 30, 27, 0.68);
+}
+
+.student-resume-preview-content {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.student-resume-preview-content > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e5eae6;
+  padding: 10px 14px;
+}
+
+.student-resume-preview-content h3 {
+  margin: 0;
+  color: #263a30;
+  font-size: 13px;
+}
+
+.student-resume-preview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #f7f8f6;
+}
+
 .student-skill-form {
   grid-template-columns: minmax(160px, 1fr) minmax(140px, 0.7fr) auto;
 }

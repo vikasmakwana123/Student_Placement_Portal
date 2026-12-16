@@ -17,8 +17,6 @@ import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyJobReque
 import com.team9.studentplacementportalbackend.company.service.CompanyService;
 import com.team9.studentplacementportalbackend.student.dto.StudentInterviewResponse;
 import jakarta.validation.Valid;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -39,7 +37,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -149,10 +146,10 @@ public class CompanyController {
     }
 
     @GetMapping("/applications/{applicationId}/resume")
-    public ResponseEntity<Resource> applicantResume(
+    public ResponseEntity<byte[]> applicantResume(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long applicationId) {
-        Path resume = companyService.getApplicantResume(companyId(jwt), applicationId);
+        byte[] resume = companyService.getApplicantResume(companyId(jwt), applicationId);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .cacheControl(CacheControl.noStore())
@@ -161,7 +158,7 @@ public class CompanyController {
                                 .filename("applicant-resume.pdf", StandardCharsets.UTF_8)
                                 .build()
                                 .toString())
-                .body(new FileSystemResource(resume));
+                .body(resume);
     }
 
     private Long companyId(Jwt jwt) {

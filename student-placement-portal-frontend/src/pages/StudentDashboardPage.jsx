@@ -56,12 +56,19 @@ export function StudentDashboardPage() {
   const [jobsLoading, setJobsLoading] = useState(true)
   const [savingProfile, setSavingProfile] = useState(false)
   const [uploadingResume, setUploadingResume] = useState(false)
+  const [viewingResume, setViewingResume] = useState(false)
+  const [resumePreviewUrl, setResumePreviewUrl] = useState('')
   const [savingSkill, setSavingSkill] = useState(false)
   const [actionSkillId, setActionSkillId] = useState(null)
   const [applyingJobId, setApplyingJobId] = useState(null)
   const [skillGapJobId, setSkillGapJobId] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    if (!resumePreviewUrl) return undefined
+    return () => URL.revokeObjectURL(resumePreviewUrl)
+  }, [resumePreviewUrl])
 
   useEffect(() => {
     let active = true
@@ -152,6 +159,19 @@ export function StudentDashboardPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (requestError) {
       setError(apiErrorMessage(requestError))
+    }
+  }
+
+  async function handleViewResume() {
+    setViewingResume(true)
+    setError('')
+    try {
+      const blob = await downloadStudentResume(profile.resume_url)
+      setResumePreviewUrl(URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })))
+    } catch (requestError) {
+      setError(apiErrorMessage(requestError))
+    } finally {
+      setViewingResume(false)
     }
   }
 
@@ -293,7 +313,11 @@ export function StudentDashboardPage() {
             <StudentResumePanel
               resumeUrl={profile.resume_url}
               uploading={uploadingResume}
+              viewing={viewingResume}
+              previewUrl={resumePreviewUrl}
               onUpload={handleUploadResume}
+              onView={handleViewResume}
+              onClosePreview={() => setResumePreviewUrl('')}
               onDownload={handleDownloadResume}
             />
             <StudentSkillsPanel

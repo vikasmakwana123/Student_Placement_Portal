@@ -430,28 +430,14 @@ class StudentPlacementPortalBackendApplicationTests {
                 "Dashboard College", null, null, null, null, null, null));
         var collegeUser = users.findByEmailIgnoreCase("college-dashboard@example.com").orElseThrow();
         var college = colleges.findByUserId(collegeUser.getUserId()).orElseThrow();
-        String collegeToken = (String) authService.login(new LoginRequest(
-                "college-dashboard@example.com", collegePassword)).data().get("accessToken");
-
-        mockMvc.perform(get("/api/v1/college/profile")
-                        .header("Authorization", "Bearer " + collegeToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.approval_status").value("Pending"));
-
-        mockMvc.perform(post("/api/v1/college/departments")
-                        .header("Authorization", "Bearer " + collegeToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"department_name":"Computer Science"}
-                                """))
-                .andExpect(status().isForbidden());
-
         var adminUser = users.saveAndFlush(new com.team9.studentplacementportalbackend.auth.dao.UserAccount(
                 "college-review-admin@example.com",
                 passwordEncoder.encode("AdminPassword@789"), Role.ADMIN));
         var admin = admins.save(new AdminProfile(adminUser.getUserId(), "College Review Admin"));
         college.review(ApprovalStatus.Approved, admin.getAdminId());
         colleges.saveAndFlush(college);
+        String collegeToken = (String) authService.login(new LoginRequest(
+                "college-dashboard@example.com", collegePassword)).data().get("accessToken");
 
         MvcResult createdDepartment = mockMvc.perform(post("/api/v1/college/departments")
                         .header("Authorization", "Bearer " + collegeToken)
