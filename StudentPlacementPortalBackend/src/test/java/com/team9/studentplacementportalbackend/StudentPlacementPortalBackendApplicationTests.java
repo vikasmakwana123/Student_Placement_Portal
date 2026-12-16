@@ -7,6 +7,7 @@ import com.team9.studentplacementportalbackend.auth.dao.Department;
 import com.team9.studentplacementportalbackend.auth.dao.DepartmentRepository;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfile;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfileRepository;
+import com.team9.studentplacementportalbackend.auth.dao.ApprovalStatus;
 import com.team9.studentplacementportalbackend.auth.dao.Role;
 import com.team9.studentplacementportalbackend.auth.dao.UserAccountRepository;
 import com.team9.studentplacementportalbackend.auth.dto.LoginRequest;
@@ -161,6 +162,35 @@ class StudentPlacementPortalBackendApplicationTests {
                 null, null, null, null, null, null, null));
 
         assertEquals("STUDENT", studentResult.get("role"));
+    }
+
+    @Test
+    void collegeCannotLogInUntilApproved() throws Exception {
+        authService.register(new RegisterRequest(
+                Role.COLLEGE, "approval-login@example.com", "StrongPassword@123",
+                null, null, null, "9876543210", null, null,
+                "Approval Login College", null, null, null, null, null, null));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"approval-login@example.com","password":"StrongPassword@123"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_COLLEGE_NOT_APPROVED"));
+
+        var user = users.findByEmailIgnoreCase("approval-login@example.com").orElseThrow();
+        var college = colleges.findByUserId(user.getUserId()).orElseThrow();
+        college.review(ApprovalStatus.Approved, null);
+        colleges.save(college);
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"approval-login@example.com","password":"StrongPassword@123"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("COLLEGE"));
     }
 
     @Test

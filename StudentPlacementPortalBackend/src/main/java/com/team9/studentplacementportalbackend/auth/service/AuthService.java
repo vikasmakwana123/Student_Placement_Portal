@@ -3,6 +3,7 @@ package com.team9.studentplacementportalbackend.auth.service;
 import com.team9.studentplacementportalbackend.api.ApiException;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfile;
 import com.team9.studentplacementportalbackend.auth.dao.AdminProfileRepository;
+import com.team9.studentplacementportalbackend.auth.dao.ApprovalStatus;
 import com.team9.studentplacementportalbackend.auth.dao.CollegeProfile;
 import com.team9.studentplacementportalbackend.auth.dao.CollegeProfileRepository;
 import com.team9.studentplacementportalbackend.auth.dao.CompanyProfile;
@@ -174,8 +175,12 @@ public class AuthService {
         return switch (user.getRole()) {
             case ADMIN -> admins.findByUserId(user.getUserId()).map(AdminProfile::getAdminId)
                     .orElseThrow(this::invalidCredentials);
-            case COLLEGE -> colleges.findByUserId(user.getUserId()).map(CollegeProfile::getCollegeId)
-                    .orElseThrow(this::invalidCredentials);
+            case COLLEGE -> colleges.findByUserId(user.getUserId()).map(profile -> {
+                if (profile.getApprovalStatus() != ApprovalStatus.Approved) {
+                    throw unapprovedCollege();
+                }
+                return profile.getCollegeId();
+            }).orElseThrow(this::invalidCredentials);
             case COMPANY -> companies.findByUserId(user.getUserId()).map(CompanyProfile::getCompanyId)
                     .orElseThrow(this::invalidCredentials);
             case STUDENT -> students.findByUserId(user.getUserId()).map(StudentProfile::getStudentId)
@@ -226,6 +231,11 @@ public class AuthService {
     private ApiException invalidCredentials() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "ERR_UNAUTHORIZED",
                 "Email or password is incorrect");
+    }
+
+    private ApiException unapprovedCollege() {
+        return new ApiException(HttpStatus.FORBIDDEN, "ERR_COLLEGE_NOT_APPROVED",
+                "Your college account has not been approved by an administrator. Please contact the administrator for more information.");
     }
 
     private ApiException invalidRefreshToken() {

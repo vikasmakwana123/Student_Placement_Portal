@@ -339,6 +339,31 @@
   color: #983f30;
 }
 
+.toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 1000;
+  width: min(420px, calc(100vw - 48px));
+  padding: 14px 16px;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(25, 41, 35, 0.16);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.toast-error {
+  border: 1px solid #f0d7d0;
+  background: #fff6f3;
+  color: #983f30;
+}
+
+.toast-notice {
+  border: 1px solid #d1e5d7;
+  background: #f1f8f3;
+  color: #315d3d;
+}
+
 .legal-footer {
   color: #9aa39e;
   font-size: 10px;
