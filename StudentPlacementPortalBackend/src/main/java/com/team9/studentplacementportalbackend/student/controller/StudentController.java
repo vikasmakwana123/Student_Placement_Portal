@@ -18,8 +18,6 @@ import com.team9.studentplacementportalbackend.student.service.StudentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -45,7 +43,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -84,10 +81,10 @@ public class StudentController {
     }
 
     @GetMapping("/resume/{resumeId}")
-    public ResponseEntity<Resource> downloadResume(
+    public ResponseEntity<byte[]> downloadResume(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID resumeId) {
-        Path resume = studentService.getResume(studentId(jwt), resumeId);
+        byte[] resume = studentService.getResume(studentId(jwt), resumeId);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .cacheControl(CacheControl.noStore())
@@ -96,7 +93,7 @@ public class StudentController {
                                 .filename("resume.pdf", StandardCharsets.UTF_8)
                                 .build()
                                 .toString())
-                .body(new FileSystemResource(resume));
+                .body(resume);
     }
 
     @PostMapping("/skills")

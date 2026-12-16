@@ -28,6 +28,28 @@ From this directory:
 .\mvnw.cmd spring-boot:run
 ```
 
+## Deploy on Render with Docker
+
+Create a Render Web Service from this repository, select **Docker**, and set the Root Directory to `StudentPlacementPortalBackend`. Render will build this directory's `Dockerfile`; the application listens on Render's `PORT` environment variable.
+
+Add these environment variables in Render (do not upload or commit `.env`):
+
+- `DATABASE_URL`: JDBC PostgreSQL URL, for example `jdbc:postgresql://<host>:5432/postgres?sslmode=require`
+- `DATABASE_USERNAME` and `DATABASE_PASSWORD`: database credentials
+- `JWT_SECRET`: Base64-encoded random key of at least 32 bytes before encoding
+- `FRONTEND_ORIGIN`: exact deployed frontend origin, including `https://`
+- `REFRESH_COOKIE_SECURE`: `true`
+- `RESUME_STORAGE_PROVIDER`: `supabase`
+- `SUPABASE_URL`: project URL, such as `https://<project-ref>.supabase.co`
+- `SUPABASE_SECRET_KEY`: server-side Supabase secret API key (`sb_secret_...`)
+- `SUPABASE_RESUME_BUCKET`: `Student_Placement_Portal_resume`
+
+For the first deployment only, optionally set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (at least 12 characters), and `BOOTSTRAP_ADMIN_NAME`. Remove the bootstrap variables after the admin is created.
+
+Keep the Supabase bucket private. The backend sends its secret API key in the `apikey` header for Storage API requests, while student and company resume downloads continue through the authenticated API. Never put the secret key in the frontend or commit it. Configure the bucket's allowed MIME type as `application/pdf`; uploads are limited to 2 MB by the API.
+
+Local development defaults to filesystem storage. Set `RESUME_STORAGE_PROVIDER=supabase` and the Supabase variables in the backend `.env` to test the bucket locally. Existing resumes in local storage are not migrated automatically; copy any that must be retained into the bucket using their existing UUID filenames.
+
 For development, a local JWT secret and non-secure refresh cookie are configured by default. **Before deployment**, set `JWT_SECRET` to a Base64-encoded random key of at least 32 bytes, `REFRESH_COOKIE_SECURE=true`, and `FRONTEND_ORIGIN` to the exact HTTPS frontend origin. Set the database credentials through environment variables as well.
 
 An administrator is never created through public registration. To create the first admin, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the backend environment before startup; the bootstrap runs only when that email does not already exist. Use a unique password of at least 12 characters and remove the bootstrap credentials from the environment after setup.
