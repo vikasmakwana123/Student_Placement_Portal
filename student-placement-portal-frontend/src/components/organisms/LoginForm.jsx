@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { Button } from '../atoms/Button'
@@ -18,17 +18,33 @@ export function LoginForm({ role, notice }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [toast, setToast] = useState(notice || '')
+  const [toastType, setToastType] = useState(notice ? 'notice' : 'error')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timeoutId = window.setTimeout(() => setToast(''), 6000)
+    return () => window.clearTimeout(timeoutId)
+  }, [toast])
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+    setToast('')
+    setToastType('error')
     setBusy(true)
     try {
       await login({ email: email.trim(), password, role: role.toUpperCase() })
       navigate(`/dashboard/${role}`)
     } catch (requestError) {
-      setError(requestError.message)
+      const errorCode = requestError.cause?.response?.data?.errorCode
+      if (role === 'college' && errorCode === 'ERR_COLLEGE_NOT_APPROVED') {
+        setToast(requestError.message)
+        setToastType('error')
+      } else {
+        setError(requestError.message)
+      }
     } finally {
       setBusy(false)
     }
@@ -41,8 +57,12 @@ export function LoginForm({ role, notice }) {
         <h2>Sign in to your account</h2>
         <p>Pick up right where your career journey left off.</p>
       </div>
-      <AlertMessage type="notice">{notice}</AlertMessage>
       <AlertMessage>{error}</AlertMessage>
+      {toast && (
+        <div className={`toast toast-${toastType}`} role={toastType === 'notice' ? 'status' : 'alert'}>
+          {toast}
+        </div>
+      )}
       <AuthRoleLinks currentRole={role} />
       <form onSubmit={handleSubmit}>
         <label htmlFor="login-email">Email address</label>

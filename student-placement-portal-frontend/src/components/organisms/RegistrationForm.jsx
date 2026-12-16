@@ -82,7 +82,10 @@ export function RegistrationForm({ role }) {
 
     try {
       await register(payload)
-      navigate(`/auth/login/${role}`, { state: { notice: 'Your account is ready. Sign in to continue.' } })
+      const notice = role === 'college'
+        ? 'Your college registration is awaiting administrator approval. You can sign in once it has been approved.'
+        : 'Your account is ready. Sign in to continue.'
+      navigate(`/auth/login/${role}`, { state: { notice } })
     } catch (requestError) {
       setError(requestError.message)
     } finally {
