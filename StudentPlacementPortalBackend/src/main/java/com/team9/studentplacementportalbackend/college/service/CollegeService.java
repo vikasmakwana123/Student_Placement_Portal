@@ -19,6 +19,7 @@ import com.team9.studentplacementportalbackend.college.dto.CollegeCompanyRespons
 import com.team9.studentplacementportalbackend.college.dto.CollegeProfileResponse;
 import com.team9.studentplacementportalbackend.college.dto.CollegeStudentResponse;
 import com.team9.studentplacementportalbackend.college.dto.DepartmentResponse;
+import com.team9.studentplacementportalbackend.student.dao.StudentProfile;
 import com.team9.studentplacementportalbackend.student.dao.PlacementStatus;
 import com.team9.studentplacementportalbackend.student.dao.StudentProfileRepository;
 import org.springframework.http.HttpStatus;
@@ -153,6 +154,18 @@ public class CollegeService {
         }
         PlacementStatus placementStatus = parsePlacementStatus(placementStatusValue);
         return studentDao.findStudents(collegeId, departmentId, placementStatus);
+    }
+
+    @Transactional
+    public void decideStudent(Long collegeId, Long studentId, String decision) {
+        requireApprovedCollege(collegeId);
+        ApprovalStatus status = parseDecision(decision);
+        StudentProfile student = students.findById(studentId)
+                .filter(value -> value.getCollegeId().equals(collegeId))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, "ERR_NOT_FOUND",
+                        "Student was not found for this college"));
+        student.review(status);
     }
 
     @Transactional(readOnly = true)

@@ -84,7 +84,9 @@ export function RegistrationForm({ role }) {
       await register(payload)
       const notice = role === 'college'
         ? 'Your college registration is awaiting administrator approval. You can sign in once it has been approved.'
-        : 'Your account is ready. Sign in to continue.'
+        : role === 'student'
+          ? 'Your registration is awaiting approval from your college. You can sign in once it has been approved.'
+          : 'Your account is ready. Sign in to continue.'
       navigate(`/auth/login/${role}`, { state: { notice } })
     } catch (requestError) {
       setError(requestError.message)
@@ -173,7 +175,10 @@ export function RegistrationForm({ role }) {
           </>}
         </div>
         <p className="password-hint">Use at least 12 characters with uppercase, lowercase, a number, and a symbol.</p>
-        <Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'} <span aria-hidden="true">→</span></Button>
+        <Button type="submit" disabled={busy} aria-busy={busy}>
+          {busy && <span className="button-spinner" aria-hidden="true" />}
+          {busy ? 'Creating account…' : 'Create account'} <span aria-hidden="true">→</span>
+        </Button>
       </form>
       <p className="switch-copy">Already registered? <Link to={`/auth/login/${role}`}>Sign in</Link></p>
     </div>

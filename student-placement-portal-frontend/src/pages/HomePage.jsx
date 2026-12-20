@@ -9,8 +9,7 @@ const roles = [
 ]
 
 export function HomePage() {
-  const { user, loading } = useAuth()
-  if (loading) return <main className="loading-screen" aria-label="Restoring session"><span /></main>
+  const { user } = useAuth()
   if (user?.role) return <Navigate to={`/dashboard/${user.role.toLowerCase()}`} replace />
 
   return (

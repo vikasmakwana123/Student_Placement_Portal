@@ -1,5 +1,6 @@
 package com.team9.studentplacementportalbackend.student.dao;
 
+import com.team9.studentplacementportalbackend.auth.dao.ApprovalStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -54,6 +55,12 @@ public class StudentProfile {
 
     @Column(precision = 4, scale = 2)
     private BigDecimal cgpa;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "approval_status", nullable = false,
+            columnDefinition = "approval_status default 'Approved'")
+    private ApprovalStatus approvalStatus = ApprovalStatus.Pending;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -126,8 +133,16 @@ public class StudentProfile {
         return cgpa;
     }
 
+    public ApprovalStatus getApprovalStatus() {
+        return approvalStatus;
+    }
+
     public PlacementStatus getPlacementStatus() {
         return placementStatus;
+    }
+
+    public void review(ApprovalStatus approvalStatus) {
+        this.approvalStatus = approvalStatus;
     }
 
     public void updateProfile(String studentName, String phoneNo, String address,

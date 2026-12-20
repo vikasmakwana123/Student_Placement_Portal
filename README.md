@@ -41,6 +41,8 @@ flowchart TD
 
     Admin[Admin] -->|Approves| College[College account]
     College -->|Creates| Department[Departments]
+    StudentAccount[Student account] -->|Registers with a college| StudentReview[Pending college approval]
+    College -->|Approves student| StudentReview
     Company[Company] -->|Requests access| Access[College-company approval]
     College -->|Approves company| Access
     Company -->|Publishes| Job[Open job posting]
@@ -121,12 +123,14 @@ Admin registration is disabled. The admin login page is intentionally not linked
 4. Register/sign in as a company. Submit a college access request using the approved college's ID.
 5. Sign back in as the college and approve the company's request.
 6. As the company, create a job with a future application deadline, salary, job type, and required skills.
-7. Register a student using the college ID. Verify the college, select a department, and complete registration.
-8. Sign in as the student, upload a PDF resume (maximum 2 MB), add skills, browse jobs, run skill-gap analysis, and apply to the job.
+7. Register a student using the college ID. Verify the college, select a department, and complete registration. The student must wait for the college to approve the registration from its Students dashboard section.
+8. After approval, sign in as the student, upload a PDF resume (maximum 2 MB), add skills, browse jobs, run skill-gap analysis, and apply to the job.
 9. Sign in as the company to view the applicant, download the submitted resume, update application status, and schedule/update an interview.
 10. Sign in as the student again to see the updated application status and interview details.
 
 College self-registration creates a `Pending` college account; an admin must approve it before its management features are enabled. A company can request access only to an approved college, and that college must approve the company before its open jobs are visible to students.
+
+Student self-registration creates a `Pending` account. The selected college can approve or reject the student from its dashboard; only approved students can sign in or refresh their session.
 
 Student job browsing returns open jobs from companies approved for the student's college. Each job's `is_eligible` field reflects whether the student's CGPA meets the minimum. Applying additionally requires a future deadline and rejects duplicate applications. Uploading the resume before applying ensures its URL is saved with the application. When a company changes an application status to `Offered`, the student is marked `Placed`.
 
@@ -438,6 +442,7 @@ CREATE TABLE students (
     resume_url TEXT,
     linkedin_url TEXT,
     github_url TEXT,
+    approval_status approval_status NOT NULL DEFAULT 'Pending',
     placement_status placement_status NOT NULL DEFAULT 'Unplaced',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

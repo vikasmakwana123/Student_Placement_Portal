@@ -11,6 +11,7 @@ import { apiErrorMessage } from '../services/apiClient'
 import {
   createDepartment,
   decideCompany,
+  decideStudent,
   deleteDepartment,
   getCollegeAnalytics,
   getCollegeProfile,
@@ -161,6 +162,21 @@ export function CollegeDashboardPage() {
     }
   }
 
+  async function handleStudentDecision(student, status) {
+    setActionId(`student-${student.student_id}`)
+    setError('')
+    setNotice('')
+    try {
+      await decideStudent({ student_id: student.student_id, status })
+      setNotice(`${student.student_name} ${status.toLowerCase()}.`)
+      setStudents(await getCollegeStudents(filters))
+    } catch (requestError) {
+      setError(apiErrorMessage(requestError))
+    } finally {
+      setActionId(null)
+    }
+  }
+
   async function handleLogout() {
     try {
       await logout()
@@ -239,6 +255,8 @@ export function CollegeDashboardPage() {
               filters={filters}
               onFilterChange={updateFilter}
               loading={studentsLoading}
+              actionId={actionId}
+              onDecision={handleStudentDecision}
             />
           </>
         )}

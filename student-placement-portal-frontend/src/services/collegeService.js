@@ -35,6 +35,10 @@ export function decideCompany(details) {
   return getData(apiClient.put('/college/companies/decision', details))
 }
 
+export function decideStudent(details) {
+  return getData(apiClient.put('/college/students/decision', details))
+}
+
 export function getCollegeStudents(filters) {
   const params = {}
   if (filters.dept_id) params.dept_id = filters.dept_id

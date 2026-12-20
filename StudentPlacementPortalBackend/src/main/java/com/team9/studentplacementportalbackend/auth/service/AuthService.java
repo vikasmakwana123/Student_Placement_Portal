@@ -186,8 +186,12 @@ public class AuthService {
             }).orElseThrow(this::invalidCredentials);
             case COMPANY -> companies.findByUserId(user.getUserId()).map(CompanyProfile::getCompanyId)
                     .orElseThrow(this::invalidCredentials);
-            case STUDENT -> students.findByUserId(user.getUserId()).map(StudentProfile::getStudentId)
-                    .orElseThrow(this::invalidCredentials);
+            case STUDENT -> students.findByUserId(user.getUserId()).map(profile -> {
+                if (profile.getApprovalStatus() != ApprovalStatus.Approved) {
+                    throw unapprovedStudent();
+                }
+                return profile.getStudentId();
+            }).orElseThrow(this::invalidCredentials);
         };
     }
 
@@ -239,6 +243,11 @@ public class AuthService {
     private ApiException unapprovedCollege() {
         return new ApiException(HttpStatus.FORBIDDEN, "ERR_COLLEGE_NOT_APPROVED",
                 "Your college account has not been approved by an administrator. Please contact the administrator for more information.");
+    }
+
+    private ApiException unapprovedStudent() {
+        return new ApiException(HttpStatus.FORBIDDEN, "ERR_STUDENT_NOT_APPROVED",
+                "Your student account is awaiting approval from your college. You can sign in once it has been approved.");
     }
 
     private ApiException invalidRefreshToken() {
