@@ -21,7 +21,7 @@ public class CollegeStudentDao {
         StringBuilder jpql = new StringBuilder("""
                 select new com.team9.studentplacementportalbackend.college.dto.CollegeStudentResponse(
                     s.studentId, u.email, s.studentName, s.phoneNo, d.departmentName,
-                    s.graduationYear, s.cgpa, s.placementStatus)
+                    s.graduationYear, s.cgpa, s.placementStatus, s.approvalStatus)
                 from StudentProfile s, UserAccount u, Department d
                 where s.userId = u.userId
                   and s.departmentId = d.deptId

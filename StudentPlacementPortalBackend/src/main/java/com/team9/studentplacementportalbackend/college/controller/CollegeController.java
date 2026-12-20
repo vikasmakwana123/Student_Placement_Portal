@@ -10,6 +10,7 @@ import com.team9.studentplacementportalbackend.college.dto.CompanyDecisionReques
 import com.team9.studentplacementportalbackend.college.dto.CreateDepartmentRequest;
 import com.team9.studentplacementportalbackend.college.dto.DeleteDepartmentRequest;
 import com.team9.studentplacementportalbackend.college.dto.DepartmentResponse;
+import com.team9.studentplacementportalbackend.college.dto.StudentDecisionRequest;
 import com.team9.studentplacementportalbackend.college.service.CollegeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -94,6 +95,16 @@ public class CollegeController {
             @RequestParam(name = "placement_status", required = false) String placementStatus) {
         return ApiResponse.success("Students retrieved successfully",
                 collegeService.listStudents(collegeId(jwt), departmentId, placementStatus));
+    }
+
+    @PutMapping("/students/decision")
+    public ApiResponse<Map<String, Object>> decideStudent(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody StudentDecisionRequest request) {
+        collegeService.decideStudent(collegeId(jwt), request.studentId(), request.status());
+        return ApiResponse.success("Student approval status updated", Map.of(
+                "student_id", request.studentId(),
+                "approval_status", request.status()));
     }
 
     @GetMapping("/analytics")

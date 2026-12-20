@@ -224,6 +224,81 @@ class StudentPlacementPortalBackendApplicationTests {
                 null, null, null, null, null, null, null));
 
         assertEquals("STUDENT", studentResult.get("role"));
+        assertEquals("Pending", jdbcTemplate.queryForObject(
+                "select approval_status from students where user_id = ?",
+                String.class, users.findByEmailIgnoreCase("student@example.com").orElseThrow().getUserId()));
+    }
+
+    @Test
+    void studentCannotLogInUntilTheirCollegeApprovesThem() throws Exception {
+        authService.register(new RegisterRequest(
+                Role.COLLEGE, "student-approval-college@example.com", "CollegePassword@789",
+                null, null, null, "5550108", null, null,
+                "Student Approval College", null, null, null, null, null, null));
+        var collegeUser = users.findByEmailIgnoreCase("student-approval-college@example.com").orElseThrow();
+        var college = colleges.findByUserId(collegeUser.getUserId()).orElseThrow();
+        college.review(ApprovalStatus.Approved, null);
+        colleges.saveAndFlush(college);
+        var department = departments.saveAndFlush(
+                new Department(college.getCollegeId(), "Computer Science"));
+        String collegeToken = (String) authService.login(new LoginRequest(
+                "student-approval-college@example.com", "CollegePassword@789"))
+                .data().get("accessToken");
+
+        authService.register(new RegisterRequest(
+                Role.STUDENT, "approval-student@example.com", "StudentPassword@789",
+                "Approval Student", college.getCollegeId(), department.getDeptId(),
+                null, 2027, new java.math.BigDecimal("8.5"),
+                null, null, null, null, null, null, null));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"approval-student@example.com","password":"StudentPassword@789"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_STUDENT_NOT_APPROVED"));
+
+        MvcResult students = mockMvc.perform(get("/api/v1/college/students")
+                        .header("Authorization", "Bearer " + collegeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].approval_status").value("Pending"))
+                .andReturn();
+        Number studentNumber = com.jayway.jsonpath.JsonPath.read(
+                students.getResponse().getContentAsString(), "$.data[0].student_id");
+        long studentId = studentNumber.longValue();
+
+        mockMvc.perform(put("/api/v1/college/students/decision")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"student_id": %d, "status": "Approved"}
+                                """.formatted(studentId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.approval_status").value("Approved"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"approval-student@example.com","password":"StudentPassword@789"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("STUDENT"));
+
+        mockMvc.perform(put("/api/v1/college/students/decision")
+                        .header("Authorization", "Bearer " + collegeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"student_id": %d, "status": "Rejected"}
+                                """.formatted(studentId)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"approval-student@example.com","password":"StudentPassword@789"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_STUDENT_NOT_APPROVED"));
     }
 
     @Test
@@ -649,6 +724,7 @@ class StudentPlacementPortalBackendApplicationTests {
                 "Workflow Student", college.getCollegeId(), department.getDeptId(),
                 null, 2027, new java.math.BigDecimal("8.5"),
                 null, null, null, null, null, null, null));
+        approveStudent("company-workflow-student@example.com");
         String studentToken = (String) authService.login(new LoginRequest(
                 "company-workflow-student@example.com", studentPassword))
                 .data().get("accessToken");
@@ -790,6 +866,7 @@ class StudentPlacementPortalBackendApplicationTests {
                 "Original Student", college.getCollegeId(), department.getDeptId(),
                 null, 2027, new java.math.BigDecimal("8.50"),
                 null, null, null, null, null, null, null));
+        approveStudent("student-module@example.com");
         String studentToken = (String) authService.login(new LoginRequest(
                 "student-module@example.com", studentPassword)).data().get("accessToken");
 
@@ -855,6 +932,7 @@ class StudentPlacementPortalBackendApplicationTests {
                 "Other Student", college.getCollegeId(), department.getDeptId(),
                 null, 2027, new java.math.BigDecimal("7.0"),
                 null, null, null, null, null, null, null));
+        approveStudent("other-student@example.com");
         String otherStudentToken = (String) authService.login(new LoginRequest(
                 "other-student@example.com", "OtherStudentPassword@789")).data().get("accessToken");
         mockMvc.perform(get(resumeUrl)
@@ -958,6 +1036,13 @@ class StudentPlacementPortalBackendApplicationTests {
                                 {"skill_id": %d}
                                 """.formatted(skillId.longValue())))
                 .andExpect(status().isOk());
+    }
+
+    private void approveStudent(String email) {
+        var user = users.findByEmailIgnoreCase(email).orElseThrow();
+        jdbcTemplate.update(
+                "update students set approval_status = ? where user_id = ?",
+                ApprovalStatus.Approved.name(), user.getUserId());
     }
 
     private long insertJob(

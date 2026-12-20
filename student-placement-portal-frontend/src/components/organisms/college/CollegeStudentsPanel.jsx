@@ -6,6 +6,8 @@ export function CollegeStudentsPanel({
   filters,
   onFilterChange,
   loading,
+  actionId,
+  onDecision,
 }) {
   return (
     <section className="college-section">
@@ -45,6 +47,8 @@ export function CollegeStudentsPanel({
               <th scope="col">CGPA</th>
               <th scope="col">Graduation</th>
               <th scope="col">Placement</th>
+              <th scope="col">Approval</th>
+              <th scope="col">Review</th>
             </tr>
           </thead>
           <tbody>
@@ -60,10 +64,32 @@ export function CollegeStudentsPanel({
                 <td data-label="Placement">
                   <CollegeStatusBadge status={student.placement_status} />
                 </td>
+                <td data-label="Approval">
+                  <CollegeStatusBadge status={student.approval_status} />
+                </td>
+                <td data-label="Review">
+                  {student.approval_status !== 'Approved' && (
+                    <div className="college-actions">
+                      <button
+                        type="button"
+                        disabled={actionId === `student-${student.student_id}`}
+                        onClick={() => onDecision(student, 'Approved')}
+                      >Approve</button>
+                      {student.approval_status === 'Pending' && (
+                        <button
+                          className="college-action-reject"
+                          type="button"
+                          disabled={actionId === `student-${student.student_id}`}
+                          onClick={() => onDecision(student, 'Rejected')}
+                        >Reject</button>
+                      )}
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
             {!loading && students.length === 0 && (
-              <tr><td className="college-empty" colSpan="5">No students match these filters.</td></tr>
+              <tr><td className="college-empty" colSpan="7">No students match these filters.</td></tr>
             )}
           </tbody>
         </table>

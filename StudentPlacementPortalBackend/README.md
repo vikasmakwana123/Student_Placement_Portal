@@ -2,6 +2,8 @@
 
 The API currently implements the authentication module under `/api/v1/auth`: role-specific registration, login, rotating refresh tokens, logout, and password change.
 
+Student registrations remain pending until the associated college approves them. Pending or rejected students cannot log in or refresh a session.
+
 The backend is organized by feature under `auth/`, with `controller`, `service`, `dao`, `dto`, and `config` subpackages. Shared API response types and security configuration live outside the feature package.
 
 ## Run locally
