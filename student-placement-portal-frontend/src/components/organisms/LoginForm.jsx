@@ -85,6 +85,9 @@ export function LoginForm({ role, notice }) {
           onChange={(event) => setPassword(event.target.value)}
           required
         />
+        {role !== 'admin' && (
+          <Link className="forgot-link" to={`/auth/forgot-password/${role}`}>Forgot password?</Link>
+        )}
         <Button type="submit" disabled={busy} aria-busy={busy}>
           {busy && <span className="button-spinner" aria-hidden="true" />}
           {busy ? 'Signing in…' : 'Sign in'} <span aria-hidden="true">→</span>
