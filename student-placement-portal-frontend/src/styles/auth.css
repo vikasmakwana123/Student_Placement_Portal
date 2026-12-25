@@ -756,3 +756,37 @@
     font-size: 31px;
   }
 }
+
+.forgot-link {
+  display: block;
+  width: fit-content;
+  margin: -10px 0 18px auto;
+  color: #3f6b52;
+  font-size: 11px;
+}
+
+.reset-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.reset-links a,
+.reset-links button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3f6b52;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reset-links button:disabled {
+  color: #8c9891;
+  text-decoration: none;
+  cursor: default;
+}

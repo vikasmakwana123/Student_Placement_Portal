@@ -65,3 +65,14 @@ An administrator is never created through public registration. To create the fir
 - `PUT /api/v1/auth/change-password`
 
 Access tokens are signed HS256 JWTs with a 15-minute lifetime. Refresh tokens are random, stored only as SHA-256 hashes, rotated on refresh, and delivered in an HttpOnly, SameSite=Strict cookie. Login and registration have an in-memory per-IP rate limit suitable for a single local instance; use a shared rate-limit store for multi-instance deployment.
+
+## Password reset by email
+
+Students, colleges and companies can reset a password with a 6-digit code. Admins cannot.
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`.
+For Gmail, use `smtp.gmail.com`, port `587` and an app password. Hibernate creates the
+`password_reset_challenges` table on startup.
+
+Endpoints (all `POST`, under `/api/v1/auth/password-reset`): `/request`, `/verify`, `/complete`.
+Codes last 5 minutes, allow 5 attempts, and can be requested once a minute, 5 times an hour per email.
