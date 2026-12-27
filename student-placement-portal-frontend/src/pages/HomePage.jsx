@@ -6,12 +6,10 @@ const roles = [
   { slug: 'student', label: 'Student', description: 'Find opportunities and build your career.' },
   { slug: 'college', label: 'College', description: 'Connect your students with employers.' },
   { slug: 'company', label: 'Company', description: 'Meet emerging talent and hire.' },
-  { slug: 'admin', label: 'Administrator', description: 'Manage the placement portal.' },
 ]
 
 export function HomePage() {
-  const { user, loading } = useAuth()
-  if (loading) return <main className="loading-screen" aria-label="Restoring session"><span /></main>
+  const { user } = useAuth()
   if (user?.role) return <Navigate to={`/dashboard/${user.role.toLowerCase()}`} replace />
 
   return (

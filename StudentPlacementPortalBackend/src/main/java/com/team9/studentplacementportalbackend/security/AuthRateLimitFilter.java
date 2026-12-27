@@ -40,7 +40,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = request.getRequestURI();
         if ("POST".equals(request.getMethod())
-                && (path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/register"))
+                && (path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/register")
+                || path.startsWith("/api/v1/auth/password-reset/"))
                 && isRateLimited(request.getRemoteAddr() + ":" + path)) {
             response.setStatus(429);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);

@@ -57,4 +57,41 @@ public class CompanyProfile {
     public Long getCompanyId() {
         return companyId;
     }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public String getContactPerson() {
+        return contactPerson;
+    }
+
+    public String getContactPhone() {
+        return contactPhone;
+    }
+
+    public String getCompanyDescription() {
+        return companyDescription;
+    }
+
+    public void updateProfile(
+            String companyName,
+            String website,
+            String contactPerson,
+            String contactPhone,
+            String companyDescription) {
+        this.companyName = companyName;
+        this.website = website;
+        this.contactPerson = contactPerson;
+        this.contactPhone = contactPhone;
+        this.companyDescription = companyDescription;
+    }
 }

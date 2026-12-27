@@ -35,7 +35,7 @@ export function LoginForm({ role, notice }) {
     setToastType('error')
     setBusy(true)
     try {
-      await login({ email: email.trim(), password })
+      await login({ email: email.trim(), password, role: role.toUpperCase() })
       navigate(`/dashboard/${role}`)
     } catch (requestError) {
       const errorCode = requestError.cause?.response?.data?.errorCode
@@ -85,7 +85,11 @@ export function LoginForm({ role, notice }) {
           onChange={(event) => setPassword(event.target.value)}
           required
         />
-        <Button type="submit" disabled={busy}>
+        {role !== 'admin' && (
+          <Link className="forgot-link" to={`/auth/forgot-password/${role}`}>Forgot password?</Link>
+        )}
+        <Button type="submit" disabled={busy} aria-busy={busy}>
+          {busy && <span className="button-spinner" aria-hidden="true" />}
           {busy ? 'Signing in…' : 'Sign in'} <span aria-hidden="true">→</span>
         </Button>
       </form>

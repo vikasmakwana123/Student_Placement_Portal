@@ -30,7 +30,8 @@ export function readSessionClaims() {
 }
 
 function isPublicAuthRequest(url = '') {
-  return ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']
+  return ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout',
+    '/auth/password-reset/request', '/auth/password-reset/verify', '/auth/password-reset/complete']
     .some((path) => url.endsWith(path))
 }
 

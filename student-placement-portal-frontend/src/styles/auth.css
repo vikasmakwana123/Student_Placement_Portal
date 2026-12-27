@@ -280,6 +280,20 @@
   font-weight: 400;
 }
 
+.button-spinner {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: button-spin 700ms linear infinite;
+}
+
+@keyframes button-spin {
+  to { transform: rotate(360deg); }
+}
+
 .secondary-button {
   border: 1px solid #dfe5e1;
   background: #fff;
@@ -406,6 +420,56 @@
 
 .register-form .field input {
   min-height: 42px;
+}
+
+.college-verify-control {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 9px;
+}
+
+.college-verify-button {
+  min-height: 42px;
+  border: 1px solid #dfe7e1;
+  border-radius: 6px;
+  padding: 0 12px;
+  background: #f7faf7;
+  color: #385848;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.college-verify-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.college-verify-result {
+  grid-column: 1 / -1;
+  margin: -2px 0 0;
+  color: #356b45;
+  font-size: 11px;
+}
+
+.college-department-select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #dfe7e1;
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #26342d;
+  font: inherit;
+  font-size: 12px;
+}
+
+.college-department-select:disabled {
+  background: #f5f7f5;
+  color: #8a958e;
 }
 
 .field.full-width {
@@ -691,4 +755,38 @@
   .form-heading h2 {
     font-size: 31px;
   }
+}
+
+.forgot-link {
+  display: block;
+  width: fit-content;
+  margin: -10px 0 18px auto;
+  color: #3f6b52;
+  font-size: 11px;
+}
+
+.reset-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.reset-links a,
+.reset-links button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3f6b52;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reset-links button:disabled {
+  color: #8c9891;
+  text-decoration: none;
+  cursor: default;
 }
