@@ -28,6 +28,13 @@ public class StudentJobDao {
              and ca.status = 'Approved'
             join companies c on c.company_id = j.company_id
             where j.job_status = 'Open'
+              and (j.visibility_scope = 'ALL_COLLEGES'
+                or (j.visibility_scope = 'SELECTED_COLLEGES' and exists (
+                      select 1 from job_visibility_colleges v
+                      where v.job_id = j.job_id and v.college_id = ca.college_id))
+                or (j.visibility_scope = 'EXCLUDE_SELECTED_COLLEGES' and not exists (
+                      select 1 from job_visibility_colleges v
+                      where v.job_id = j.job_id and v.college_id = ca.college_id)))
             """;
 
     private final JdbcTemplate jdbcTemplate;

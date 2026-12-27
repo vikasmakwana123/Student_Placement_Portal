@@ -22,6 +22,9 @@ public record UpdateCompanyJobRequest(
         @JsonProperty("required_skills") @Size(max = 50) List<@NotNull @Size(max = 100) String> requiredSkills,
         @JsonProperty("min_cgpa") @DecimalMin("0.00") @DecimalMax("10.00") BigDecimal minimumCgpa,
         @JsonProperty("application_deadline") Instant applicationDeadline,
-        @JsonProperty("job_status") @Pattern(regexp = "Open|Closed") String jobStatus
+        @JsonProperty("job_status") @Pattern(regexp = "Open|Closed") String jobStatus,
+        @JsonProperty("visibility_scope")
+        @Pattern(regexp = "ALL_COLLEGES|SELECTED_COLLEGES|EXCLUDE_SELECTED_COLLEGES") String visibilityScope,
+        @JsonProperty("college_ids") List<Long> collegeIds
 ) {
 }

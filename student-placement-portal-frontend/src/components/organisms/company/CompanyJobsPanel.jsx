@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getVisibilityColleges } from '../../../services/companyService'
 
 const jobTypes = ['Internship', 'Full-time', 'PPO', 'Part-time']
 
@@ -20,11 +21,36 @@ function initialValues(job) {
     min_cgpa: job?.min_cgpa ?? '',
     application_deadline: localDateTime(job?.application_deadline),
     job_status: job?.job_status || 'Open',
+    visibility_scope: job?.visibility_scope || 'ALL_COLLEGES',
+    college_ids: job?.college_ids || [],
   }
 }
 
 function CompanyJobForm({ job, saving, onSave, onCancel }) {
   const [values, setValues] = useState(() => initialValues(job))
+
+  const [colleges, setColleges] = useState([])
+  const [search, setSearch] = useState('')
+  const [error, setError] = useState('')
+  const needsList = values.visibility_scope !== 'ALL_COLLEGES'
+
+  // Load the college list once, when the form first appears.
+  useEffect(() => {
+    getVisibilityColleges()
+      .then(setColleges)
+      .catch(() => setError('Could not load colleges. Refresh and try again.'))
+  }, [])
+
+  // Tick adds the ID; untick removes it.
+  function toggleCollege(id) {
+    setError('')
+    setValues((current) => ({
+      ...current,
+      college_ids: current.college_ids.includes(id)
+        ? current.college_ids.filter((other) => other !== id)
+        : [...current.college_ids, id],
+    }))
+  }
 
   function update(event) {
     const { name, value } = event.target
@@ -33,6 +59,10 @@ function CompanyJobForm({ job, saving, onSave, onCancel }) {
 
   function submit(event) {
     event.preventDefault()
+    if (needsList && values.college_ids.length === 0) {
+      setError('Select at least one college.')
+      return
+    }
     onSave({
       ...(job ? { job_id: job.job_id } : {}),
       job_title: values.job_title.trim(),
@@ -47,6 +77,8 @@ function CompanyJobForm({ job, saving, onSave, onCancel }) {
       min_cgpa: values.min_cgpa === '' ? null : Number(values.min_cgpa),
       application_deadline: new Date(values.application_deadline).toISOString(),
       ...(job ? { job_status: values.job_status } : {}),
+      visibility_scope: values.visibility_scope,
+      college_ids: needsList ? values.college_ids : [],
     })
   }
 
@@ -103,6 +135,36 @@ function CompanyJobForm({ job, saving, onSave, onCancel }) {
           </label>
         )}
       </div>
+      <fieldset>
+        <legend>Who can see this job?</legend>
+        {[
+          ['ALL_COLLEGES', 'All eligible colleges'],
+          ['SELECTED_COLLEGES', 'Only selected colleges'],
+          ['EXCLUDE_SELECTED_COLLEGES', 'All eligible colleges except selected colleges'],
+        ].map(([value, label]) => (
+          <label key={value} style={{ display: 'block' }}>
+            <input type="radio" name="visibility_scope" value={value} checked={values.visibility_scope === value} onChange={update} /> {label}
+          </label>
+        ))}
+        {needsList && (
+          <>
+            <p>Students see the job only if their college has approved your company. Selecting a Pending or Rejected college does not change that.</p>
+            <input type="search" aria-label="Search colleges" placeholder="Search colleges" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <div style={{ maxHeight: 200, overflowY: 'auto' }}>
+              {colleges
+                .filter((college) => college.college_name.toLowerCase().includes(search.toLowerCase()))
+                .map((college) => (
+                  <label key={college.college_id} style={{ display: 'block' }}>
+                    <input type="checkbox" checked={values.college_ids.includes(college.college_id)} onChange={() => toggleCollege(college.college_id)} />{' '}
+                    {college.college_name} ({college.company_access_status})
+                  </label>
+                ))}
+            </div>
+            <p>{values.college_ids.length} selected</p>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
       <div className="company-form-actions">
         <button className="company-primary-button" type="submit" disabled={saving}>
           {saving ? 'Saving…' : (job ? 'Save changes' : 'Publish job')}

@@ -22,6 +22,7 @@ import com.team9.studentplacementportalbackend.company.dto.CreateCompanyJobReque
 import com.team9.studentplacementportalbackend.company.dto.UpdateApplicationStatusRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyInterviewRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyJobRequest;
+import com.team9.studentplacementportalbackend.company.dto.VisibilityCollegeResponse;
 import com.team9.studentplacementportalbackend.student.dto.StudentInterviewResponse;
 import com.team9.studentplacementportalbackend.student.service.ResumeStorageService;
 import org.springframework.http.HttpStatus;
@@ -31,7 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -135,7 +138,12 @@ public class CompanyService {
     @Transactional
     public CompanyJobResponse createJob(Long companyId, CreateCompanyJobRequest request) {
         requireCompany(companyId);
-        return companyDao.createJob(companyId, request);
+        // If the client sends no mode, behave like before: all colleges.
+        String scope = request.visibilityScope() == null ? "ALL_COLLEGES" : request.visibilityScope();
+        List<Long> collegeIds = checkColleges(companyId, scope, request.collegeIds());
+        CompanyJobResponse job = companyDao.createJob(companyId, request);
+        companyDao.saveVisibility(job.jobId(), scope, collegeIds);
+        return companyDao.findJob(companyId, job.jobId()).orElseThrow();
     }
 
     @Transactional
@@ -158,7 +166,41 @@ public class CompanyService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_VALIDATION",
                     "application_deadline must be in the future");
         }
+        if (request.visibilityScope() == null && request.collegeIds() != null) {
+            throw invalid("visibility_scope is required when college_ids is sent");
+        }
+        // findJob above already proved that this job belongs to this company.
+        if (request.visibilityScope() != null) {
+            List<Long> collegeIds = checkColleges(companyId, request.visibilityScope(), request.collegeIds());
+            companyDao.saveVisibility(request.jobId(), request.visibilityScope(), collegeIds);
+        }
         return companyDao.updateJob(companyId, request);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VisibilityCollegeResponse> listVisibilityColleges(Long companyId) {
+        requireCompany(companyId);
+        return companyDao.listVisibilityColleges(companyId);
+    }
+
+    // Returns a safe list of IDs, or throws a 400 error.
+    private List<Long> checkColleges(Long companyId, String scope, List<Long> collegeIds) {
+        List<Long> ids = collegeIds == null ? List.of() : collegeIds;
+        if (scope.equals("ALL_COLLEGES")) {
+            if (!ids.isEmpty()) throw invalid("college_ids must be empty for ALL_COLLEGES");
+            return ids;
+        }
+        if (ids.isEmpty()) throw invalid("Select at least one college");
+        if (new HashSet<>(ids).size() != ids.size()) throw invalid("college_ids has duplicates");
+        Set<Long> allowed = companyDao.listVisibilityColleges(companyId).stream()
+                .map(VisibilityCollegeResponse::collegeId)
+                .collect(Collectors.toSet());
+        if (!allowed.containsAll(ids)) throw invalid("A selected college does not exist or is not approved");
+        return ids;
+    }
+
+    private ApiException invalid(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "ERR_VALIDATION", message);
     }
 
     @Transactional

@@ -21,6 +21,10 @@ export function requestCollegeAccess(collegeId) {
   return getData(apiClient.post('/company/college-requests', { college_id: Number(collegeId) }))
 }
 
+export function getVisibilityColleges() {
+  return getData(apiClient.get('/company/job-visibility/colleges'))
+}
+
 export function getCompanyJobs() {
   return getData(apiClient.get('/company/jobs'))
 }

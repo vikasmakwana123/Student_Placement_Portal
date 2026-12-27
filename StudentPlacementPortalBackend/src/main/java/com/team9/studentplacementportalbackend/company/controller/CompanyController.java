@@ -14,6 +14,7 @@ import com.team9.studentplacementportalbackend.company.dto.CreateCompanyJobReque
 import com.team9.studentplacementportalbackend.company.dto.UpdateApplicationStatusRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyInterviewRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyJobRequest;
+import com.team9.studentplacementportalbackend.company.dto.VisibilityCollegeResponse;
 import com.team9.studentplacementportalbackend.company.service.CompanyService;
 import com.team9.studentplacementportalbackend.student.dto.StudentInterviewResponse;
 import jakarta.validation.Valid;
@@ -78,6 +79,13 @@ public class CompanyController {
             @AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.success("College access requests retrieved successfully",
                 companyService.listCollegeRequests(companyId(jwt)));
+    }
+
+    @GetMapping("/job-visibility/colleges")
+    public ApiResponse<List<VisibilityCollegeResponse>> visibilityColleges(
+            @AuthenticationPrincipal Jwt jwt) {
+        return ApiResponse.success("Colleges retrieved successfully",
+                companyService.listVisibilityColleges(companyId(jwt)));
     }
 
     @GetMapping("/jobs")
