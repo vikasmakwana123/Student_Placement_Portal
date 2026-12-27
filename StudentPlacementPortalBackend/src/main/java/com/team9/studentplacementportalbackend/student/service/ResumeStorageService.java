@@ -27,10 +27,10 @@ public class ResumeStorageService {
 
     @Autowired
     public ResumeStorageService(
-            @Value("${app.student.resume-storage-provider:local}") String provider,
+            @Value("${app.student.resume-storage-provider:supabase}") String provider,
             @Value("${app.student.supabase.url:}") String supabaseUrl,
             @Value("${app.student.supabase.secret-key:}") String secretKey,
-            @Value("${app.student.supabase.resume-bucket:Student_Placement_Portal_resume}") String bucket,
+            @Value("${app.student.supabase.resume-bucket:}") String bucket,
             @Value("${app.student.resume-storage-directory:uploads/resumes}") String storageDirectory) {
         this(provider, supabaseUrl, secretKey, bucket, storageDirectory, RestClient.builder());
     }
