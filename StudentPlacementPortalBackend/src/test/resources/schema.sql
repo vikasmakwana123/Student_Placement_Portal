@@ -17,6 +17,7 @@ CREATE TABLE job_postings (
     required_skills VARCHAR ARRAY,
     min_cgpa DECIMAL(4, 2),
     job_status job_status NOT NULL,
+    visibility_scope VARCHAR(30) NOT NULL DEFAULT 'ALL_COLLEGES',
     application_deadline TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -37,4 +38,10 @@ CREATE TABLE interviews (
     meeting_link TEXT,
     status interview_status NOT NULL,
     feedback TEXT
+);
+
+CREATE TABLE job_visibility_colleges (
+    job_id BIGINT NOT NULL,
+    college_id BIGINT NOT NULL,
+    PRIMARY KEY (job_id, college_id)
 );

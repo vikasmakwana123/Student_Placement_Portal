@@ -17,6 +17,9 @@ public record CompanyJobResponse(
         @JsonProperty("min_cgpa") BigDecimal minimumCgpa,
         @JsonProperty("application_deadline") Instant applicationDeadline,
         @JsonProperty("job_status") String jobStatus,
-        @JsonProperty("application_count") int applicationCount
+        @JsonProperty("application_count") int applicationCount,
+        @JsonProperty("visibility_scope") String visibilityScope,
+        @JsonProperty("college_ids") List<Long> collegeIds,
+        @JsonProperty("college_names") List<String> collegeNames
 ) {
 }

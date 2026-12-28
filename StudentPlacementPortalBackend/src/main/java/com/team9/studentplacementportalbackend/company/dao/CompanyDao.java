@@ -8,6 +8,7 @@ import com.team9.studentplacementportalbackend.company.dto.CreateCompanyJobReque
 import com.team9.studentplacementportalbackend.company.dto.UpdateApplicationStatusRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyInterviewRequest;
 import com.team9.studentplacementportalbackend.company.dto.UpdateCompanyJobRequest;
+import com.team9.studentplacementportalbackend.company.dto.VisibilityCollegeResponse;
 import com.team9.studentplacementportalbackend.student.dao.SkillLevel;
 import com.team9.studentplacementportalbackend.student.dto.StudentInterviewResponse;
 import com.team9.studentplacementportalbackend.student.dto.StudentSkillResponse;
@@ -41,26 +42,28 @@ public class CompanyDao {
     }
 
     public List<CompanyJobResponse> listJobs(Long companyId) {
-        return jdbcTemplate.query("""
+        List<CompanyJobResponse> jobs = jdbcTemplate.query("""
                 select j.job_id, j.job_title, j.job_description, j.salary, j.job_type,
                        j.location, j.required_skills, j.min_cgpa, j.application_deadline,
-                       j.job_status,
+                       j.job_status, j.visibility_scope,
                        (select count(*) from applications a where a.job_id = j.job_id) as application_count
                 from job_postings j
                 where j.company_id = ?
                 order by j.created_at desc, j.job_id desc
                 """, this::mapJob, companyId);
+        return addColleges(companyId, jobs);
     }
 
     public Optional<CompanyJobResponse> findJob(Long companyId, Long jobId) {
-        return jdbcTemplate.query("""
+        List<CompanyJobResponse> jobs = jdbcTemplate.query("""
                 select j.job_id, j.job_title, j.job_description, j.salary, j.job_type,
                        j.location, j.required_skills, j.min_cgpa, j.application_deadline,
-                       j.job_status,
+                       j.job_status, j.visibility_scope,
                        (select count(*) from applications a where a.job_id = j.job_id) as application_count
                 from job_postings j
                 where j.company_id = ? and j.job_id = ?
-                """, this::mapJob, companyId, jobId).stream().findFirst();
+                """, this::mapJob, companyId, jobId);
+        return addColleges(companyId, jobs).stream().findFirst();
     }
 
     public CompanyJobResponse createJob(Long companyId, CreateCompanyJobRequest request) {
@@ -133,6 +136,56 @@ public class CompanyDao {
         });
         return findJob(companyId, request.jobId())
                 .orElseThrow(() -> notFound("Job posting was not found"));
+    }
+
+    // All approved colleges, plus this company's access status for each one.
+    public List<VisibilityCollegeResponse> listVisibilityColleges(Long companyId) {
+        return jdbcTemplate.query("""
+                select c.college_id, c.college_name, ca.status
+                from colleges c
+                left join college_company_approvals ca
+                  on ca.college_id = c.college_id and ca.company_id = ?
+                where c.approval_status = 'Approved'
+                order by c.college_name
+                """, (rs, rowNum) -> new VisibilityCollegeResponse(
+                rs.getLong("college_id"),
+                rs.getString("college_name"),
+                rs.getString("status") == null ? "Not requested" : rs.getString("status")), companyId);
+    }
+
+    // Replaces the job's college list. The service runs this inside a transaction.
+    public void saveVisibility(Long jobId, String scope, List<Long> collegeIds) {
+        jdbcTemplate.update("update job_postings set visibility_scope = ? where job_id = ?", scope, jobId);
+        jdbcTemplate.update("delete from job_visibility_colleges where job_id = ?", jobId);
+        for (Long collegeId : collegeIds) {
+            jdbcTemplate.update(
+                    "insert into job_visibility_colleges (job_id, college_id) values (?, ?)",
+                    jobId, collegeId);
+        }
+    }
+
+    // One query for all of the company's jobs, so we don't query once per job.
+    private List<CompanyJobResponse> addColleges(Long companyId, List<CompanyJobResponse> jobs) {
+        Map<Long, List<Long>> ids = new HashMap<>();
+        Map<Long, List<String>> names = new HashMap<>();
+        jdbcTemplate.query("""
+                select v.job_id, c.college_id, c.college_name
+                from job_visibility_colleges v
+                join job_postings j on j.job_id = v.job_id
+                join colleges c on c.college_id = v.college_id
+                where j.company_id = ?
+                order by c.college_name
+                """, rs -> {
+            long jobId = rs.getLong("job_id");
+            ids.computeIfAbsent(jobId, key -> new ArrayList<>()).add(rs.getLong("college_id"));
+            names.computeIfAbsent(jobId, key -> new ArrayList<>()).add(rs.getString("college_name"));
+        }, companyId);
+        return jobs.stream().map(job -> new CompanyJobResponse(
+                job.jobId(), job.jobTitle(), job.jobDescription(), job.salary(), job.jobType(),
+                job.location(), job.requiredSkills(), job.minimumCgpa(), job.applicationDeadline(),
+                job.jobStatus(), job.applicationCount(), job.visibilityScope(),
+                ids.getOrDefault(job.jobId(), List.of()),
+                names.getOrDefault(job.jobId(), List.of()))).toList();
     }
 
     public void closeJob(Long companyId, Long jobId) {
@@ -365,7 +418,10 @@ public class CompanyDao {
                 rs.getBigDecimal("min_cgpa"),
                 instant(rs, "application_deadline"),
                 rs.getString("job_status"),
-                rs.getInt("application_count"));
+                rs.getInt("application_count"),
+                rs.getString("visibility_scope"),
+                List.of(),
+                List.of());
     }
 
     private StudentInterviewResponse mapInterview(ResultSet rs) throws SQLException {
