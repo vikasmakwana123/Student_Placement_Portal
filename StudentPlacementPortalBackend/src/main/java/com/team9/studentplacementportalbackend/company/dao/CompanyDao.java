@@ -138,19 +138,21 @@ public class CompanyDao {
                 .orElseThrow(() -> notFound("Job posting was not found"));
     }
 
-    // All approved colleges, plus this company's access status for each one.
+    // Colleges that have approved this company's access.
     public List<VisibilityCollegeResponse> listVisibilityColleges(Long companyId) {
         return jdbcTemplate.query("""
                 select c.college_id, c.college_name, ca.status
                 from colleges c
-                left join college_company_approvals ca
-                  on ca.college_id = c.college_id and ca.company_id = ?
+                join college_company_approvals ca
+                  on ca.college_id = c.college_id
+                 and ca.company_id = ?
+                 and ca.status = 'Approved'
                 where c.approval_status = 'Approved'
                 order by c.college_name
                 """, (rs, rowNum) -> new VisibilityCollegeResponse(
                 rs.getLong("college_id"),
                 rs.getString("college_name"),
-                rs.getString("status") == null ? "Not requested" : rs.getString("status")), companyId);
+                rs.getString("status")), companyId);
     }
 
     // Replaces the job's college list. The service runs this inside a transaction.

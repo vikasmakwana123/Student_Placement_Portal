@@ -270,6 +270,136 @@
   padding-bottom: 22px;
 }
 
+.company-job-editor {
+  scroll-margin-top: 24px;
+}
+
+.company-job-visibility {
+  min-width: 0;
+  margin: 16px 0 0;
+  border: 1px solid #e5eae6;
+  border-radius: 7px;
+  padding: 11px 12px 12px;
+}
+
+.company-job-visibility legend {
+  padding: 0 5px;
+  color: #435248;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.company-visibility-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 7px;
+}
+
+.company-visibility-option {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e5eae6;
+  border-radius: 5px;
+  padding: 7px 9px;
+  background: #fff;
+  color: #59665d;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.company-visibility-option.is-selected {
+  border-color: #9ab6a2;
+  background: #f2f7f3;
+  color: #23483c;
+}
+
+.company-visibility-radio,
+.company-visibility-college input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 0;
+  accent-color: #23483c;
+  cursor: pointer;
+}
+
+.company-visibility-radio {
+  outline: none;
+}
+
+.company-visibility-college input:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.company-visibility-college input:focus-visible {
+  outline: 2px solid #5b8967;
+  outline-offset: 2px;
+}
+
+.company-visibility-note {
+  margin: 10px 0 8px;
+  color: #748078;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.company-visibility-search {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid #dfe7e1;
+  border-radius: 5px;
+  padding: 7px 9px;
+  color: #26342d;
+  font: inherit;
+  font-size: 11px;
+}
+
+.company-visibility-colleges {
+  max-height: 160px;
+  overflow-y: auto;
+  margin-top: 7px;
+  border: 1px solid #e8ede9;
+  border-radius: 5px;
+}
+
+.company-visibility-college {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  color: #435248;
+  font-size: 11px;
+}
+
+.company-visibility-college + .company-visibility-college {
+  border-top: 1px solid #eef1ee;
+}
+
+.company-visibility-college span {
+  flex: 1;
+}
+
+.company-visibility-college small {
+  color: #849087;
+  font-size: 10px;
+}
+
+.company-visibility-count {
+  margin: 7px 0 0;
+  color: #66746a;
+  font-size: 10px;
+}
+
+.company-visibility-error {
+  margin: 8px 0 0;
+  color: #a34a3d;
+  font-size: 11px;
+}
+
 .company-job-description {
   grid-column: 1 / -1;
 }

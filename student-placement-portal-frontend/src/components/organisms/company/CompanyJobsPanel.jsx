@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getVisibilityColleges } from '../../../services/companyService'
 
 const jobTypes = ['Internship', 'Full-time', 'PPO', 'Part-time']
@@ -135,35 +135,62 @@ function CompanyJobForm({ job, saving, onSave, onCancel }) {
           </label>
         )}
       </div>
-      <fieldset>
+      <fieldset className="company-job-visibility">
         <legend>Who can see this job?</legend>
-        {[
-          ['ALL_COLLEGES', 'All eligible colleges'],
-          ['SELECTED_COLLEGES', 'Only selected colleges'],
-          ['EXCLUDE_SELECTED_COLLEGES', 'All eligible colleges except selected colleges'],
-        ].map(([value, label]) => (
-          <label key={value} style={{ display: 'block' }}>
-            <input type="radio" name="visibility_scope" value={value} checked={values.visibility_scope === value} onChange={update} /> {label}
-          </label>
-        ))}
+        <div className="company-visibility-options">
+          {[
+            ['ALL_COLLEGES', 'All eligible colleges'],
+            ['SELECTED_COLLEGES', 'Only selected colleges'],
+            ['EXCLUDE_SELECTED_COLLEGES', 'All eligible colleges except selected colleges'],
+          ].map(([value, label]) => (
+            <label
+              className={`company-visibility-option${values.visibility_scope === value ? ' is-selected' : ''}`}
+              key={value}
+            >
+              <input
+                className="company-visibility-radio"
+                type="radio"
+                name="visibility_scope"
+                value={value}
+                checked={values.visibility_scope === value}
+                onChange={update}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
         {needsList && (
           <>
-            <p>Students see the job only if their college has approved your company. Selecting a Pending or Rejected college does not change that.</p>
-            <input type="search" aria-label="Search colleges" placeholder="Search colleges" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <div style={{ maxHeight: 200, overflowY: 'auto' }}>
+            <p className="company-visibility-note">
+              Only colleges that have approved your company are available here.
+            </p>
+            <input
+              className="company-visibility-search"
+              type="search"
+              aria-label="Search colleges"
+              placeholder="Search colleges"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <div className="company-visibility-colleges">
               {colleges
                 .filter((college) => college.college_name.toLowerCase().includes(search.toLowerCase()))
                 .map((college) => (
-                  <label key={college.college_id} style={{ display: 'block' }}>
-                    <input type="checkbox" checked={values.college_ids.includes(college.college_id)} onChange={() => toggleCollege(college.college_id)} />{' '}
-                    {college.college_name} ({college.company_access_status})
+                  <label className="company-visibility-college" key={college.college_id}>
+                    <input
+                      type="checkbox"
+                      checked={values.college_ids.includes(college.college_id)}
+                      onChange={() => toggleCollege(college.college_id)}
+                    />
+                    <span>{college.college_name}</span>
+                    <small>{college.company_access_status}</small>
                   </label>
                 ))}
             </div>
-            <p>{values.college_ids.length} selected</p>
+            <p className="company-visibility-count">{values.college_ids.length} selected</p>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="company-visibility-error" role="alert">{error}</p>}
       </fieldset>
       <div className="company-form-actions">
         <button className="company-primary-button" type="submit" disabled={saving}>
@@ -185,6 +212,13 @@ export function CompanyJobsPanel({
   onApplicants,
 }) {
   const [editingJob, setEditingJob] = useState(null)
+  const jobFormRef = useRef(null)
+
+  useEffect(() => {
+    if (editingJob) {
+      jobFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [editingJob])
 
   async function save(details) {
     const success = await onSave(details)
@@ -193,24 +227,26 @@ export function CompanyJobsPanel({
 
   return (
     <section className="company-section">
-      {!editingJob && (
-        <CompanyJobForm
-          key="new-job"
-          job={null}
-          saving={saving}
-          onSave={save}
-          onCancel={() => setEditingJob(null)}
-        />
-      )}
-      {editingJob && (
-        <CompanyJobForm
-          key={`job-${editingJob.job_id}`}
-          job={editingJob}
-          saving={saving}
-          onSave={save}
-          onCancel={() => setEditingJob(null)}
-        />
-      )}
+      <div className="company-job-editor" ref={jobFormRef}>
+        {!editingJob && (
+          <CompanyJobForm
+            key="new-job"
+            job={null}
+            saving={saving}
+            onSave={save}
+            onCancel={() => setEditingJob(null)}
+          />
+        )}
+        {editingJob && (
+          <CompanyJobForm
+            key={`job-${editingJob.job_id}`}
+            job={editingJob}
+            saving={saving}
+            onSave={save}
+            onCancel={() => setEditingJob(null)}
+          />
+        )}
+      </div>
       <div className="company-section-heading company-jobs-heading">
         <div>
           <h2>Your job postings</h2>
